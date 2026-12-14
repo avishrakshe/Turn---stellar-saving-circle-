@@ -1,0 +1,37 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secret*
+!**/secrets.example*
+.stellar/
+identity/
+recovery-kit*.json
+
+# Rust / Soroban
+target/
+**/test_snapshots/
+*.wasm
+!app/public/**/*.wasm
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+*.log
+npm-debug.log*
+
+# Generated contract clients are built from wasm by the build
+app/packages/*/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel
