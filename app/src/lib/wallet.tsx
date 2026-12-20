@@ -1,18 +1,18 @@
-// Who is signing: a real wallet through Stellar Wallets Kit, or a throwaway
-// testnet account kept in this browser for people without a wallet.
+// Who is signing: a passkey account, a wallet through Stellar Wallets Kit, or a
+// throwaway testnet account kept in this browser for a quick look.
 import { Keypair } from '@stellar/stellar-sdk'
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { fundsOf, keypairSigner } from './chain.ts'
+import { classicSigner, fundsOf, keypairSigner } from './chain.ts'
 import type { Funds, Signer } from './chain.ts'
 import { PASSPHRASE } from './config.ts'
 
 const KIND = 'turn.wallet'
 const TEST_KEY = 'turn.test-account'
 
-type Kind = 'wallet' | 'test'
+type Kind = 'passkey' | 'wallet' | 'test'
 
-// Loaded on demand: the kit carries code for many wallets.
+// Both loaded on demand: the wallets kit carries code for many wallets.
 let kitPromise: ReturnType<typeof importKit> | undefined
 async function importKit() {
   const [{ StellarWalletsKit, Networks }, { defaultModules }] = await Promise.all([
@@ -23,14 +23,13 @@ async function importKit() {
   return StellarWalletsKit
 }
 const loadKit = () => (kitPromise ??= importKit())
+const loadPasskeys = () => import('./passkey.ts')
 
-const walletSigner = (address: string): Signer => ({
-  address,
-  signTransaction: async (xdr) => {
+const walletSigner = (address: string): Signer =>
+  classicSigner(address, async (xdr) => {
     const kit = await loadKit()
     return kit.signTransaction(xdr, { networkPassphrase: PASSPHRASE, address })
-  },
-})
+  })
 
 function testAccount(): Signer {
   let secret = localStorage.getItem(TEST_KEY)
@@ -41,6 +40,14 @@ function testAccount(): Signer {
   return keypairSigner(Keypair.fromSecret(secret))
 }
 
+/** Opens the last session again. Resolves to null if there is none. */
+async function restore(kind: string | null): Promise<Signer | null> {
+  if (kind === 'test') return testAccount()
+  if (kind === 'passkey') return (await loadPasskeys()).restorePasskeyAccount()
+  if (kind === 'wallet') return walletSigner((await (await loadKit()).getAddress()).address)
+  return null
+}
+
 interface Wallet {
   signer: Signer | null
   kind: Kind | null
@@ -48,6 +55,8 @@ interface Wallet {
   loading: boolean
   funds: Funds | null
   refreshFunds: () => Promise<void>
+  createPasskey: () => Promise<void>
+  openPasskey: () => Promise<void>
   connectWallet: () => Promise<void>
   useTestAccount: () => void
   disconnect: () => void
@@ -62,20 +71,28 @@ export function useWallet(): Wallet {
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<{ signer: Signer; kind: Kind } | null>(() =>
-    localStorage.getItem(KIND) === 'test' ? { signer: testAccount(), kind: 'test' } : null,
-  )
-  const [loading, setLoading] = useState(() => localStorage.getItem(KIND) === 'wallet')
+  const [session, setSession] = useState<{ signer: Signer; kind: Kind } | null>(null)
+  const [loading, setLoading] = useState(() => localStorage.getItem(KIND) !== null)
   const [funds, setFunds] = useState<Funds | null>(null)
   const address = session?.signer.address
 
+  const open = useCallback((kind: Kind, signer: Signer) => {
+    localStorage.setItem(KIND, kind)
+    setSession({ signer, kind })
+  }, [])
+
   useEffect(() => {
-    if (localStorage.getItem(KIND) !== 'wallet') return
-    loadKit()
-      .then((kit) => kit.getAddress())
-      .then(({ address }) => setSession({ signer: walletSigner(address), kind: 'wallet' }))
-      .catch(() => localStorage.removeItem(KIND))
-      .finally(() => setLoading(false))
+    let current = true
+    const kind = localStorage.getItem(KIND)
+    restore(kind)
+      .then((signer) => {
+        if (current && signer) setSession({ signer, kind: kind as Kind })
+      })
+      .catch((error: unknown) => console.error(error))
+      .finally(() => current && setLoading(false))
+    return () => {
+      current = false
+    }
   }, [])
 
   const refreshFunds = useCallback(async () => {
@@ -102,24 +119,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       loading,
       funds,
       refreshFunds,
+      createPasskey: async () => open('passkey', await (await loadPasskeys()).createPasskeyAccount()),
+      openPasskey: async () => open('passkey', await (await loadPasskeys()).openPasskeyAccount()),
       connectWallet: async () => {
-        const kit = await loadKit()
-        const { address } = await kit.authModal()
-        localStorage.setItem(KIND, 'wallet')
-        setSession({ signer: walletSigner(address), kind: 'wallet' })
+        const { address } = await (await loadKit()).authModal()
+        open('wallet', walletSigner(address))
       },
-      useTestAccount: () => {
-        localStorage.setItem(KIND, 'test')
-        setSession({ signer: testAccount(), kind: 'test' })
-      },
+      useTestAccount: () => open('test', testAccount()),
       // Keeps the test account's key, so coming back finds the same circles.
       disconnect: () => {
         if (session?.kind === 'wallet') void loadKit().then((kit) => kit.disconnect())
+        if (session?.kind === 'passkey') void loadPasskeys().then((p) => p.closePasskeyAccount())
         localStorage.removeItem(KIND)
         setSession(null)
       },
     }),
-    [session, loading, funds, refreshFunds],
+    [session, loading, funds, refreshFunds, open],
   )
   return <WalletContext value={value}>{children}</WalletContext>
 }

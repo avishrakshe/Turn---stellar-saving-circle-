@@ -13,6 +13,12 @@ export const TOKEN = deployment.token.contract
 export const TOKEN_CODE = deployment.token.code
 export const TOKEN_ASSET = new Asset(deployment.token.code, deployment.token.issuer)
 
+export const HORIZON_URL = 'https://horizon-testnet.stellar.org'
+
+/** OpenZeppelin smart account v0.8.0 and the passkey verifier that Stellar's kit uses. */
+export const ACCOUNT_WASM = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'
+export const WEBAUTHN_VERIFIER = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'
+
 /** Classic Stellar assets always have 7 decimals. */
 export const UNIT = 10_000_000n
 

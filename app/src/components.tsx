@@ -1,7 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { getTestFunds } from './lib/chain.ts'
+import { explain, getTestFunds } from './lib/chain.ts'
 import { TOKEN, TOKEN_CODE } from './lib/config.ts'
 import { money, period, short } from './lib/format.ts'
 import { inviteUrl } from './lib/router.ts'
@@ -56,32 +56,45 @@ export function Loading({ text }: { text: string }) {
 
 /** Connect choices for someone who isn't signed in yet. */
 export function Connect() {
-  const { connectWallet, useTestAccount } = useWallet()
+  const { createPasskey, openPasskey, connectWallet, useTestAccount } = useWallet()
+  const [working, setWorking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const attempt = (open: () => Promise<void>) => async () => {
+    setProblem(null)
+    setWorking(true)
+    try {
+      await open()
+    } catch (e) {
+      console.error(e)
+      setProblem(explain(e))
+      setWorking(false)
+    }
+  }
   return (
     <div className="stack tight">
-      <button className="btn full" type="button" onClick={useTestAccount}>
-        Try it without a wallet
+      <button className="btn full" type="button" disabled={working} onClick={attempt(createPasskey)}>
+        Create an account with a passkey
       </button>
-      <button
-        className="btn quiet full"
-        type="button"
-        onClick={() => {
-          setProblem(null)
-          connectWallet().catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'No wallet was connected.'))
-        }}
-      >
-        Connect a Stellar wallet
+      <button className="btn quiet full" type="button" disabled={working} onClick={attempt(openPasskey)}>
+        I already have a passkey
       </button>
+      {working && <Loading text="Follow the steps on your device. A new account takes a few seconds." />}
       {problem && <p className="note danger">{problem}</p>}
       <p className="small muted">
-        Without a wallet, Turn makes a test account in this browser. Testnet only: no real money, ever. If you use your own
-        wallet, set it to Testnet.
+        A passkey is your fingerprint, face or device PIN. No app to install, no seed phrase and no fees. Testnet only: no real
+        money, ever.
       </p>
+      <div className="row wrap">
+        <button className="btn quiet slim grow" type="button" disabled={working} onClick={useTestAccount}>
+          Try it without a passkey
+        </button>
+        <button className="btn quiet slim grow" type="button" disabled={working} onClick={attempt(connectWallet)}>
+          Connect a Stellar wallet
+        </button>
+      </div>
     </div>
   )
 }
-
 /** Shown when the account can't cover `need` yet. Renders nothing otherwise. */
 export function FundsGate({ need }: { need: bigint }) {
   const { signer, funds } = useWallet()

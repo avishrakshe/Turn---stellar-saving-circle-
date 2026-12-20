@@ -5,15 +5,26 @@ import { FAUCET, PASSPHRASE, RPC_URL, TOKEN, TOKEN_ASSET } from './config.ts'
 
 export interface Signer {
   address: string
-  signTransaction: contract.SignTransaction
+  /** Missing for passkey accounts: they authorize calls, and a sponsor pays the fees. */
+  signTransaction?: contract.SignTransaction
+  /** Signs, sends and waits until the call is final. */
+  send: <T>(tx: contract.AssembledTransaction<T>) => Promise<{ result: T; hash: string }>
 }
 
 export const server = new rpc.Server(RPC_URL)
 
-export const keypairSigner = (key: Keypair): Signer => ({
-  address: key.publicKey(),
-  signTransaction: contract.basicNodeSigner(key, PASSPHRASE).signTransaction,
+/** An ordinary `G...` account, which signs and pays for its own transactions. */
+export const classicSigner = (address: string, signTransaction: contract.SignTransaction): Signer => ({
+  address,
+  signTransaction,
+  send: async (tx) => {
+    const sent = await tx.signAndSend()
+    return { result: sent.result, hash: sent.sendTransactionResponse?.hash ?? '' }
+  },
 })
+
+export const keypairSigner = (key: Keypair): Signer =>
+  classicSigner(key.publicKey(), contract.basicNodeSigner(key, PASSPHRASE).signTransaction)
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -40,7 +51,7 @@ async function simulate<T>(contractId: string, name: string, args: Args, signer?
     contractId,
     rpcUrl: RPC_URL,
     networkPassphrase: PASSPHRASE,
-    publicKey: signer?.address,
+    publicKey: signer?.signTransaction && signer.address,
     signTransaction: signer?.signTransaction,
   })
   const tx = await contract.Client.invoke<T>(client, name, args)
@@ -68,8 +79,7 @@ export async function call<T>(signer: Signer, contractId: string, name: string, 
       await sleep(2_000)
       continue
     }
-    const sent = await tx.signAndSend()
-    return { result: sent.result, hash: sent.sendTransactionResponse?.hash ?? '' }
+    return signer.send(tx)
   }
 }
 
@@ -82,6 +92,8 @@ export interface Funds {
 }
 
 export async function fundsOf(address: string): Promise<Funds> {
+  // A smart account exists already and needs no trustline.
+  if (address.startsWith('C')) return { exists: true, trusts: true, balance: await tokenBalance(address) }
   try {
     await server.getAccount(address)
   } catch (error) {
@@ -93,6 +105,7 @@ export async function fundsOf(address: string): Promise<Funds> {
 }
 
 async function trustToken(signer: Signer): Promise<void> {
+  if (!signer.signTransaction) throw new Error('This account can’t sign a trustline.')
   const account = await server.getAccount(signer.address)
   const tx = new TransactionBuilder(account, { fee: '100000', networkPassphrase: PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset: TOKEN_ASSET }))
@@ -146,7 +159,7 @@ const CIRCLE_ERRORS: Record<number, string> = {
 /** Turns a wallet, network or contract error into something a person can act on. */
 export function explain(error: unknown): string {
   const text = error instanceof Error ? error.message : typeof error === 'object' ? JSON.stringify(error) : String(error)
-  if (/reject|declin|denied|cancel|closed the modal/i.test(text)) return 'You cancelled. Nothing was sent.'
+  if (/reject|declin|denied|cancel|closed the modal|not allowed by the user agent|timed out or was not allowed/i.test(text)) return 'You cancelled. Nothing was sent.'
   if (/trustline/i.test(text)) return 'This account can’t hold the test token yet. Get test funds first.'
   if (/balance is not (sufficient|within)/i.test(text)) return 'There isn’t enough in this account. Get test funds first.'
   if (/failed to fetch|network ?error|load failed/i.test(text)) return 'Can’t reach Stellar testnet. Check your connection and try again.'

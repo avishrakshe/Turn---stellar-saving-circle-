@@ -63,6 +63,16 @@ jobs:
       - run: npm ci --prefix scripts --no-audit --no-fund
       - run: npm run typecheck --prefix scripts
 
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run typecheck --prefix api
+
   app:
     runs-on: ubuntu-latest
     steps:

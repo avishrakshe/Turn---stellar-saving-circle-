@@ -1,0 +1,22 @@
+{
+  "name": "turn-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pays testnet fees for Turn's passkey accounts",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openzeppelin/relayer-plugin-channels": "0.21.1",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
