@@ -3,12 +3,12 @@
 // server. This sponsors only what Turn needs: new passkey accounts, the test
 // faucet, the factory, genuine Turn circles and changes to a passkey account's own
 // rules. It can't move anyone's money: the member's signature is checked on chain.
-import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels'
 import { Address, contract, Networks, rpc, xdr } from '@stellar/stellar-sdk'
 import deployment from '../deployments/testnet.json' with { type: 'json' }
 
 const RPC_URL = 'https://soroban-testnet.stellar.org'
-const CHANNELS_URL = 'https://channels.openzeppelin.com/testnet'
+/** OpenZeppelin's managed service. Same request as its ChannelsClient sends. */
+const CHANNELS_URL = 'https://channels.openzeppelin.com/testnet/'
 /** OpenZeppelin stellar-accounts v0.8.0, the only account code Turn creates. */
 const ACCOUNT_WASM = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'
 
@@ -109,6 +109,25 @@ function parseFunction(func: string): xdr.HostFunction {
   }
 }
 
+interface Submitted {
+  transactionId: string | null
+  hash: string | null
+  status: string | null
+}
+
+async function submit(apiKey: string, func: string, auth: string[]): Promise<Submitted> {
+  const response = await fetch(CHANNELS_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ params: { func, auth } }),
+    signal: AbortSignal.timeout(45_000),
+  })
+  const answer = (await response.json().catch(() => null)) as { success?: boolean; data?: Submitted; error?: string } | null
+  if (!answer || typeof answer.success !== 'boolean') throw new Error(`Channels answered ${response.status} without a result`)
+  if (!answer.success || !answer.data) throw new Error(answer.error || `Channels refused the transaction (${response.status})`)
+  return answer.data
+}
+
 export async function POST(request: Request): Promise<Response> {
   try {
     const apiKey = process.env.CHANNELS_API_KEY
@@ -116,8 +135,7 @@ export async function POST(request: Request): Promise<Response> {
     checkRate(request)
     const { func, auth } = await readRequest(request)
     if (!(await isAllowed(parseFunction(func)))) throw new Refused(403, 'Turn only pays fees for its own circles.')
-    const client = new ChannelsClient({ baseUrl: CHANNELS_URL, apiKey, timeout: 45_000 })
-    const { transactionId, hash, status } = await client.submitSorobanTransaction({ func, auth })
+    const { transactionId, hash, status } = await submit(apiKey, func, auth)
     return Response.json({ success: true, data: { transactionId, hash, status } })
   } catch (error) {
     if (error instanceof Refused) return Response.json({ success: false, error: error.message }, { status: error.status })
