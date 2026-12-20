@@ -2326,6 +2326,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "turn-faucet"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "turn-guard"
 version = "0.1.0"
 dependencies = [
