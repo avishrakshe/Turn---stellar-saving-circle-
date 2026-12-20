@@ -111,8 +111,51 @@ Source: <https://github.com/OpenZeppelin/stellar-contracts>
 * Host functions `verify_sig_ml_dsa_44/65/87` (FIPS 204, pure variant).
 * SDK: `env.crypto().ml_dsa_44_verify(&BytesN<1312>, &Bytes msg, &BytesN<2420>, &Bytes ctx)`,
   `ml_dsa_65_verify` (pk 1952 B, sig 3309 B), `ml_dsa_87_verify`. Panics if invalid.
-* The host verifies with RustCrypto `ml-dsa` 0.1.1; Turn's tests will use the same
-  crate to generate real keys. (Tier 3.)
+* The host verifies with RustCrypto `ml-dsa` 0.1.1.
+* Turn's contracts do **not** call these. Quantum-safe signing lives in each
+  member's smart account, as Stellar's
+  [quantum-readiness docs](https://developers.stellar.org/docs/build/quantum-readiness)
+  recommend. (This replaces an earlier plan to put it inside `turn_circle`.)
+
+#### Quantum-safe member accounts: design (planned, Tier 3)
+
+Read 20 Dec 2026: the quantum-readiness pages, OpenZeppelin accounts v0.8.0, and
+the [Manatee verifier](https://github.com/lightsail-network/manatee-wallet/tree/da10004dd0e0590fab69e99effe3f1b9f1904705/contracts/mldsa-verifier) source.
+
+* **Readiness of Turn's contracts:** they authorize members only with
+  `require_auth` and never check a signature themselves, so `C...` accounts with
+  any signer type should work unchanged. A test with an ML-DSA account is planned.
+* **Verifier:** Manatee, testnet `CANJ3PIMAOBUEIJRQN7FZ2MHUISKQH7PDXHU4L5HLRMK6HSUSFTB6J43`,
+  MIT, community-maintained, **unaudited**. No storage, admin or upgrade function.
+  The live wasm's hash was checked against the published one:
+  `041be009d865a6e1358c3b59d48e50348e6684d514b9e60aef4a544101c5249b`.
+* **Formats:** key data starts with `sha256(public_key)`; signature data is
+  `public_key || signature` (5,261 bytes for ML-DSA-65); context string
+  `manatee-wallet/v1`; the message is the account's `auth_digest`. The verifier
+  picks the parameter set from the signature's length and ignores bytes after the
+  hash, so Turn can record the parameter set there.
+* **Client library:** `@noble/post-quantum` (MIT), which Stellar's example lists.
+
+| Account rule | Scope | Needs |
+|---|---|---|
+| Everyday | `CallContract(circle)` | Passkey |
+| Small payments | `CallContract(token)` + spending-limit policy | Passkey, up to the limit |
+| Everything else, including managing the account | `Default`, no expiry | Passkey **and** ML-DSA |
+| Recovery | `CallContract(own account)` + weighted-threshold policy | ML-DSA **and** 2 of 3 guardians |
+
+* Recovery weights: ML-DSA 10, each guardian 1, threshold 12. Guardians alone
+  reach 3 and ML-DSA alone reaches 10, so neither is enough.
+* Rules are scoped to a contract, not a function. The everyday rule therefore also
+  covers `join`, `leave` and `claim`. Those only ever pay the member's own account.
+* The spending-limit policy allows only `transfer`, to any address. A stolen or
+  forged passkey could still send up to the limit, so the limit should stay close
+  to one contribution.
+* The client picks the rule for each action, so any leftover passkey-only
+  `Default` rule is a bypass and must be removed, in a separate transaction, after
+  the new rule has been tested.
+* Not covered: `G...` accounts, including the one that pays fees, still sign with
+  Ed25519.
+
 * Network transaction signatures stay Ed25519; this is for in-contract checks.
 
 ## Scaffold Stellar
