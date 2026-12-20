@@ -1,6 +1,6 @@
 # Architecture
 
-Turn is four Soroban contracts on Stellar. This page describes what the
+Turn is four Soroban contracts on Stellar, plus a faucet for its test token. This page describes what the
 contracts do today; the README's status table says which parts of the product
 around them are working.
 
@@ -21,6 +21,7 @@ flowchart LR
 | `turn_factory` | Deploys circles, lists each member's circles | Owner can pause new circles and joins, choose the wasm for future circles, and upgrade the factory |
 | `turn_reputation` | Non-transferable record per address | Owner can only choose which factory may register circles; only registered circles write records |
 | `turn_guard` | Optional policy for a member's smart account, see below | **Nobody.** Each account sets its own rules |
+| `turn_faucet` | Gives out the worthless test token, once an hour per address. Testnet only | **Nobody.** It is the test token's admin and can only mint the fixed amount |
 
 Pausing the factory never stops a payment, payout, refund or claim in a circle.
 

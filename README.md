@@ -4,8 +4,7 @@
 contract holds the pot, not a person.
 
 > Built for **Stellar Hacks: Full Orbit** (14–29 Dec 2026). **Testnet only, no real
-> money.** The contracts are live on testnet. The web app is not built yet; see
-> [Status](#status) for exactly what works.
+> money.** See [Status](#status) for exactly what works.
 
 ## The problem
 
@@ -22,16 +21,25 @@ when someone walks away.
 
 ## Try it
 
-You need Node 22.12 or later. Nothing to configure, no wallet, no keys:
+You need Node 22.12 or later. Nothing to configure, no wallet, no keys.
+
+**The app.** Choose *Try it without a wallet*, then *Start a demo circle*, and play a whole
+circle with three bots in about 10 minutes ([walkthrough](docs/DEMO.md)):
 
 ```sh
 git clone https://github.com/avishrakshe/Turn---stellar-saving-circle-.git turn
 cd turn
+npm run app      # then open the address it prints
+```
+
+**The command line.** The same story with four bots:
+
+```sh
 npm run demo
 ```
 
-This runs a real four-member circle on Stellar testnet with two-minute rounds. The
-first member to get the pot stops paying and is slashed. At the end, the script
+Both run a real four-member circle on Stellar testnet with two-minute rounds, where the
+first bot to get the pot stops paying and is slashed. At the end, the command-line version
 checks on chain that everyone who kept paying got back at least what they put in,
 and fails if they didn't. It takes about 10 minutes and prints a link for every
 transaction.
@@ -45,6 +53,7 @@ To build and test the contracts, see [AGENTS.md](AGENTS.md).
 | Factory | [`CBSKPIVPZQQQ34OSGRPQQVLMQC3LJOF7SAHSOMNOZUMNELGQMMC3IIQS`](https://stellar.expert/explorer/testnet/contract/CBSKPIVPZQQQ34OSGRPQQVLMQC3LJOF7SAHSOMNOZUMNELGQMMC3IIQS) |
 | Reputation | [`CDQ7O2ZRCYUVTQESSNJMOCQICH3VKIPGC4BOP7XIRBD45RYKKS6USDLN`](https://stellar.expert/explorer/testnet/contract/CDQ7O2ZRCYUVTQESSNJMOCQICH3VKIPGC4BOP7XIRBD45RYKKS6USDLN) |
 | Account guard | [`CA6XKYDOMNC5OX75HUTCIT2GPOMZMCXQGER545UDD2BEODLPRDWQ6MQU`](https://stellar.expert/explorer/testnet/contract/CA6XKYDOMNC5OX75HUTCIT2GPOMZMCXQGER545UDD2BEODLPRDWQ6MQU) |
+| Test-token faucet | [`CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP`](https://stellar.expert/explorer/testnet/contract/CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP) |
 | Circle from the demo below | [`CAHZAIKKNOXWHOGBNIQLKL3CENGH6T7R6SLENNWXKISNHUBJXPFEAVNO`](https://stellar.expert/explorer/testnet/contract/CAHZAIKKNOXWHOGBNIQLKL3CENGH6T7R6SLENNWXKISNHUBJXPFEAVNO) |
 
 One full demo run, finished 20 Dec 2026, 14:29 UTC:
@@ -100,11 +109,13 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
 | Part | Status |
 |---|---|
 | Circle, factory and reputation contracts | **Working** on testnet |
-| Walk-away demo | **Working** on testnet |
+| Walk-away demo | **Working** on testnet, in the app and from the command line |
+| Web app: get test funds, create, join, pay, run and finish a circle | **Working** on testnet |
+| Connecting a wallet (Stellar Wallets Kit) | **Partial:** the wallet picker works; signing with each wallet is not tested yet |
 | Account guard (`turn_guard`) | **Partial:** deployed and tested, not yet used by an app |
 | Quantum-safe (ML-DSA) member accounts | **Partial:** contract tests only, no app and no testnet transaction yet |
-| Test money | **Mocked:** the demo uses `TUSD`, a worthless token it issues itself. It is not USDC |
-| Web app, passkeys, sponsored fees, auto-pay | Roadmap |
+| Test money | **Mocked:** everything uses `TUSD`, a worthless test token. It is not USDC |
+| Passkeys, sponsored fees, auto-pay | Roadmap |
 | Recovery with help from your circle | Roadmap, [designed](docs/RESEARCH.md) |
 | Cash in and out, local currency display | Roadmap |
 
@@ -112,9 +123,13 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
 
 * **Not audited. Testnet only.** The OpenZeppelin contracts are pinned to an unreleased
   revision, and the ML-DSA verifier is a community contract that is also unaudited.
-* 52 contract tests, including a property test that plays random circles and checks
+* 54 contract tests, including a property test that plays random circles and checks
   that no money is lost or created. Run them with `cargo test --workspace --locked`
   after building (see [AGENTS.md](AGENTS.md)).
+* The app checks with the factory that a link leads to a real Turn circle before showing
+  it, and refuses anything else.
+* *Try it without a wallet* keeps a throwaway testnet key in the browser's storage. That is
+  fine for worthless tokens and for nothing else.
 * The largest circle (20 members, 19 of them walking away) is tested under Stellar's
   per-transaction limits.
 * A token's issuer can still freeze balances if the token allows it, as testnet USDC
@@ -128,21 +143,24 @@ Full list: [trust assumptions](docs/ARCHITECTURE.md#trust-assumptions).
 
 | Path | What it is |
 |---|---|
-| [contracts/](contracts) | The four Soroban contracts and their tests |
+| [app/](app) | Web app (React, Vite, Stellar Wallets Kit) |
+| [contracts/](contracts) | The Soroban contracts and their tests |
 | [scripts/](scripts) | Testnet deploy and demo |
 | [deployments/](deployments) | Contract IDs and transaction hashes |
+| [docs/DEMO.md](docs/DEMO.md) | Demo walkthrough |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works, default protection, trust assumptions |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Stellar APIs and versions used, with sources |
 
 ## Credits
 
 Turn first existed as a [Solana app](https://github.com/avishrakshe/Turn---Saving-Circle)
-by the same author. That is prior work: this repository reuses its idea and product
-rules, and none of its code. Everything here was written for Stellar during the
+by the same author. That is prior work: this repository reuses its idea, product rules,
+logo, colours and some wording, and none of its program or app code. Everything here was written for Stellar during the
 hackathon.
 
-Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts)
-and the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk). Tests also
+Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts),
+the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk) and
+[Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit). Tests also
 use the [Manatee Wallet](https://github.com/lightsail-network/manatee-wallet) ML-DSA
 verifier.
 

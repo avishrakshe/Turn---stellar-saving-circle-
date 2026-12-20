@@ -48,6 +48,7 @@ jobs:
           stellar contract build --package turn-reputation
           stellar contract build --package turn-factory
           stellar contract build --package turn-guard
+          stellar contract build --package turn-faucet
 
       - name: Test contracts
         run: cargo test --workspace --locked --no-fail-fast
@@ -61,3 +62,13 @@ jobs:
           node-version: 22
       - run: npm ci --prefix scripts --no-audit --no-fund
       - run: npm run typecheck --prefix scripts
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix app --no-audit --no-fund
+      - run: npm run build --prefix app

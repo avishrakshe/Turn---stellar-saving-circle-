@@ -12,6 +12,8 @@ Turn is a savings circle (ROSCA) on Stellar **testnet**. Read
 | `contracts/turn_factory` | Deploys circles. Embeds the circle and reputation wasm |
 | `contracts/turn_reputation` | Turn score per address |
 | `contracts/turn_guard` | Smart-account policy that limits a member's everyday key |
+| `contracts/turn_faucet` | Gives out the worthless test token. Admin of that token only |
+| `app/` | Web app (React, Vite). Reads contract IDs from `deployments/testnet.json` |
 | `scripts/` | Testnet deploy and demo (TypeScript) |
 | `deployments/` | Public contract IDs and transaction hashes |
 
@@ -28,8 +30,10 @@ stellar contract build --package turn-circle
 stellar contract build --package turn-reputation
 stellar contract build --package turn-factory
 stellar contract build --package turn-guard
+stellar contract build --package turn-faucet
 cargo test --workspace --locked
 npm ci --prefix scripts && npm run typecheck --prefix scripts
+npm ci --prefix app && npm run build --prefix app
 ```
 
 Use `stellar contract build`, not `cargo build`, for wasm: soroban-sdk 28 and
