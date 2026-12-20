@@ -1,0 +1,24 @@
+{
+  "name": "turn-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Testnet deploy and demo scripts for Turn",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "deploy": "tsx --env-file-if-exists=../.env deploy.ts",
+    "demo": "tsx --env-file-if-exists=../.env demo.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
