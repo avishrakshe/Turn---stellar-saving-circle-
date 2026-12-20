@@ -169,6 +169,10 @@ the [Manatee verifier](https://github.com/lightsail-network/manatee-wallet/tree/
 
 ## Scaffold Stellar
 
+> **Not used in the end.** The app is plain React + Vite with the JS SDK's
+> `contract.Client`, which reads each contract's interface from the network. That
+> needed no generated packages for the contracts the factory deploys at runtime.
+
 Source: <https://stellarscaffold.org/docs/cli>, <https://developers.stellar.org/docs/tools/scaffold-stellar>
 
 * `stellar scaffold init <path> --template react` creates `contracts/`, `app/`
@@ -197,6 +201,8 @@ esusu, stokvel, tontine, paluwagan, arisan, "rotating", "collective/group saving
 Source: <https://stellarwalletskit.dev>, <https://github.com/creit-tech/stellar-wallets-kit>
 
 * v3 package: `@stellar-wallets-kit/kit` (was `@creit-tech/stellar-wallets-kit`).
+  **Turn uses 2.8.0** (`@creit-tech/stellar-wallets-kit`), because smart-account-kit's
+  wallet adapter is written for 2.x.
 * `StellarWalletsKit.init({ modules: defaultModules() })` with `defaultModules`
   from `@stellar-wallets-kit/kit/modules/utils`; `getAddress()`,
   `signTransaction(xdr, { networkPassphrase, address })`, `signAuthEntry`.

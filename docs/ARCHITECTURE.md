@@ -97,6 +97,40 @@ The contract tests check this with real signatures against the account, spending
 limit and verifier contracts that are live on testnet. The app does not use smart
 accounts yet.
 
+## Passkey accounts and fees
+
+A member can sign up with a passkey: their fingerprint, face or device PIN. The app
+uses Stellar's [smart-account-kit](https://github.com/stellar/smart-account-kit) 0.11.1
+to create an OpenZeppelin smart account (code `c514d35e…`, stellar-accounts v0.8.0)
+whose only signer is that passkey, checked on chain by the WebAuthn verifier
+`CC7EKIHQ…`. The account's address starts with `C`, needs no trustline and holds TUSD
+directly.
+
+A smart account can't pay fees, so `api/relay.ts`, a Vercel function, sends its
+transactions through OpenZeppelin's managed
+[Stellar Channels](https://docs.openzeppelin.com/relayer/guides/stellar-channels-guide)
+service on testnet, which pays the fee. The browser sends the call and the member's
+signed authorization. The function never sees a key that can move money. It holds only
+the Channels API key, and it refuses anything Turn doesn't need:
+
+| Sponsored | Checked how |
+|---|---|
+| Creating a passkey account | Its code must be the v0.8.0 account |
+| The faucet's `claim`, the factory's `create_circle` | Exact contract and function |
+| Circle steps (`join`, `contribute`, `payout`, …) | The factory confirms it is a real Turn circle |
+| A passkey account changing its own rules | Its code must be the v0.8.0 account |
+
+It also checks that the request comes from Turn's own site and limits each address to
+60 requests in 10 minutes. The limit is kept per server instance, so it slows abuse
+rather than stopping it; Channels' own fair-use limits apply on top.
+
+**Signing in on another device.** The kit only trusts an account once it has checked,
+on chain, the transaction that created it: the deployer, the salt (the hash of the
+passkey's ID), the code and the first signer. The public testnet indexer often doesn't
+have that transaction, so the app looks it up on Horizon in the ledger the indexer
+reports, and hands it to the kit as a hint. A wrong hint fails the kit's checks;
+it can't make the app trust a different account.
+
 ## Trust assumptions
 
 * **Token issuer.** The issuer of testnet USDC can freeze balances, including a

@@ -4,8 +4,9 @@ Everything here runs on Stellar testnet with a worthless test token.
 
 ## In the app (about 10 minutes, no wallet needed)
 
-1. Open the app and choose **Try it without a wallet**. It makes a test account in
-   your browser.
+1. Open the app and choose **Create an account with a passkey** (your fingerprint,
+   face or device PIN; no fees), or **Try it without a passkey**, which keeps a test
+   key in your browser.
 2. Tap **Get test funds**. This creates the account on testnet and gives it 500 TUSD.
 3. Tap **Start a demo circle**. Three bots are set up, and one of them creates a circle
    with two-minute rounds.

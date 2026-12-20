@@ -14,6 +14,7 @@ Turn is a savings circle (ROSCA) on Stellar **testnet**. Read
 | `contracts/turn_guard` | Smart-account policy that limits a member's everyday key |
 | `contracts/turn_faucet` | Gives out the worthless test token. Admin of that token only |
 | `app/` | Web app (React, Vite). Reads contract IDs from `deployments/testnet.json` |
+| `api/` | `relay.ts`: pays testnet fees for passkey accounts through OpenZeppelin Channels. A Vercel function; `npm run dev` and `preview` in `app/` serve it too |
 | `scripts/` | Testnet deploy and demo (TypeScript) |
 | `deployments/` | Public contract IDs and transaction hashes |
 
@@ -33,6 +34,7 @@ stellar contract build --package turn-guard
 stellar contract build --package turn-faucet
 cargo test --workspace --locked
 npm ci --prefix scripts && npm run typecheck --prefix scripts
+npm ci --prefix api && npm run typecheck --prefix api
 npm ci --prefix app && npm run build --prefix app
 ```
 
@@ -54,7 +56,11 @@ friendbot. `.env.example` lists the optional overrides.
 ## Rules
 
 * **Testnet only.** The scripts hard-code testnet. Do not add a mainnet option.
-* **Never commit secrets:** `.env`, `.stellar/`, secret keys, seed phrases.
+* **Never commit secrets:** `.env`, `.stellar/`, secret keys, seed phrases, the
+  `CHANNELS_API_KEY`. That key is read only by `api/`, never by the app.
+* **The fee sponsor pays only for Turn.** `api/relay.ts` accepts new passkey accounts,
+  the faucet, the factory, real circles (checked with the factory) and changes to a
+  passkey account's own rules. Widen it only with a reason, and keep the refusal tests.
 * **Every contract rule gets a test.** Tests must run under the network's resource
   limits, so do not call `reset_unlimited()` in factory or guard tests.
 * **No way to withdraw a circle's money outside its rules,** for anyone,

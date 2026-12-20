@@ -21,11 +21,15 @@ when someone walks away.
 
 ## Try it
 
-**Live: [turn-stellar.vercel.app](https://turn-stellar.vercel.app)** (testnet, no wallet needed)
+**Live: [turn-stellar.vercel.app](https://turn-stellar.vercel.app)** (testnet). Sign up with a
+passkey: your fingerprint, face or device PIN. No wallet, no seed phrase, no fees.
 
-To run it yourself you need Node 22.12 or later. Nothing to configure, no keys.
+To run it yourself you need Node 22.12 or later. Nothing to configure for the test-account
+route. Passkey accounts also need a free testnet Channels key in `.env` (see
+[.env.example](.env.example)), because someone has to pay their fees.
 
-**The app.** Choose *Try it without a wallet*, then *Start a demo circle*, and play a whole
+**The app.** Choose *Create an account with a passkey* (or *Try it without a passkey*), then
+*Start a demo circle*, and play a whole
 circle with three bots in about 10 minutes ([walkthrough](docs/DEMO.md)):
 
 ```sh
@@ -74,6 +78,24 @@ Result: the member who walked away lost 0.80 TUSD, each member who kept paying g
 and the circle ended with a balance of 0. All transactions are in
 [deployments/demo-latest.json](deployments/demo-latest.json).
 
+### Passkey account on testnet
+
+A browser run on 21 Dec 2026 with Chrome's virtual passkey. The member is the smart account
+[`CDWQJFLV…CDPJ`](https://stellar.expert/explorer/testnet/contract/CDWQJFLVKWGLQDK5JZNRH7T7JTBQCRNIE5LGB4JVD5ZPPZFNAMHGCDPJ)
+in circle [`CDA65PWN…PJSG`](https://stellar.expert/explorer/testnet/contract/CDA65PWNFXSLYUTQM4Q2GICL5AOFSFQUUXX6WURXB2XFDZXHJUGQPJSG).
+It never held XLM: every fee was sponsored.
+
+| Step | Transaction |
+|---|---|
+| Create a passkey account (fee paid by OpenZeppelin Channels) | [`1deda75fa13f…`](https://stellar.expert/explorer/testnet/tx/1deda75fa13f11dc7c9196c4541cfd2fb484b9e81d628b4823d6bdfa131f0f55) |
+| Claim test funds from the faucet | [`79add4738552…`](https://stellar.expert/explorer/testnet/tx/79add4738552335f7109d446871d20764ada7c001d637b73fb5bde0c5adcc787) |
+| Join a circle | [`db533d4fb5b5…`](https://stellar.expert/explorer/testnet/tx/db533d4fb5b5616c5a3574acbfda176e6a3368871256fdb921ad574bc310017f) |
+| Pay round 1 | [`7d10d91fd035…`](https://stellar.expert/explorer/testnet/tx/7d10d91fd0358304aafb2862cc49a8f033b51bd10db7fed809b118897547e3a5) |
+| Bot 1 walks away and is slashed | [`f3ed58f0fbdb…`](https://stellar.expert/explorer/testnet/tx/f3ed58f0fbdbc912fd538ead44fb9911a8613c2fa475e5208fe8ea0c6088a2d1) |
+| The passkey account receives the pot | [`26dc53ee9214…`](https://stellar.expert/explorer/testnet/tx/26dc53ee9214cd1b2478ce15e98e371e073ad30ff2f9c5ad967cc9a454f7d7a7) |
+| It claims its savings back at the end | [`b49b8b568435…`](https://stellar.expert/explorer/testnet/tx/b49b8b568435d818950da1f5fb8c06e2736a9bc7ef34b543193bcb56a9563376) |
+
+It started with 500 TUSD and ended with 500.26.
 ## What happens when someone walks away
 
 Five members pay 10 each, so the pot is 50. The first winner still owes 40 for the
@@ -97,6 +119,10 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
   triggered by anyone, so a circle can't get stuck waiting for an organizer.
 * **A default-proof payout.** Collateral, holdback and a shared reserve are worked out
   on chain from what each member still owes.
+* **Savings without a wallet, a seed phrase or fees.** Members sign up with a passkey, which
+  creates an OpenZeppelin smart account on Stellar. Turn pays the testnet fees through
+  OpenZeppelin's Stellar Channels, from a server function that sponsors only Turn's own
+  contracts, so a member never needs XLM.
 * **A stolen passkey can't empty your account.** `turn_guard` is a policy for
   OpenZeppelin smart accounts. It lets an everyday key pay your share of your circle
   and nothing else.
@@ -113,11 +139,12 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
 | Circle, factory and reputation contracts | **Working** on testnet |
 | Walk-away demo | **Working** on testnet, in the app and from the command line |
 | Web app: get test funds, create, join, pay, run and finish a circle | **Working** on testnet |
+| Passkey accounts with sponsored fees: sign up, sign in on another device, get test funds, create, join, pay, receive the pot | **Working** on testnet. Tested in Chrome with a virtual passkey ([hashes below](#passkey-account-on-testnet)); not yet tried on a real phone |
 | Connecting a wallet (Stellar Wallets Kit) | **Partial:** the wallet picker works; signing with each wallet is not tested yet |
 | Account guard (`turn_guard`) | **Partial:** deployed and tested, not yet used by an app |
 | Quantum-safe (ML-DSA) member accounts | **Partial:** contract tests only, no app and no testnet transaction yet |
 | Test money | **Mocked:** everything uses `TUSD`, a worthless test token. It is not USDC |
-| Passkeys, sponsored fees, auto-pay | Roadmap |
+| Auto-pay with the account guard | Roadmap |
 | Recovery with help from your circle | Roadmap, [designed](docs/RESEARCH.md) |
 | Cash in and out, local currency display | Roadmap |
 
@@ -130,7 +157,14 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
   after building (see [AGENTS.md](AGENTS.md)).
 * The app checks with the factory that a link leads to a real Turn circle before showing
   it, and refuses anything else.
-* *Try it without a wallet* keeps a throwaway testnet key in the browser's storage. That is
+* The fee sponsor (`api/relay.ts`) holds only the Channels key, never a key that can move
+  money. It pays only for new passkey accounts, the faucet, the factory, real Turn circles
+  and a passkey account's changes to itself, only for requests from Turn's own site, and
+  rate-limits each address. Its tests send it everything else and check that it refuses.
+* smart-account-kit is unaudited, and signing in on another device relies on the public
+  testnet indexer and Horizon to find the account. The kit checks what they return on
+  chain before trusting it.
+* *Try it without a passkey* keeps a throwaway testnet key in the browser's storage. That is
   fine for worthless tokens and for nothing else.
 * The largest circle (20 members, 19 of them walking away) is tested under Stellar's
   per-transaction limits.
@@ -145,7 +179,8 @@ Full list: [trust assumptions](docs/ARCHITECTURE.md#trust-assumptions).
 
 | Path | What it is |
 |---|---|
-| [app/](app) | Web app (React, Vite, Stellar Wallets Kit) |
+| [app/](app) | Web app (React, Vite, smart-account-kit, Stellar Wallets Kit) |
+| [api/](api) | The function that pays fees for passkey accounts |
 | [contracts/](contracts) | The Soroban contracts and their tests |
 | [scripts/](scripts) | Testnet deploy and demo |
 | [deployments/](deployments) | Contract IDs and transaction hashes |
@@ -161,7 +196,9 @@ logo, colours and some wording, and none of its program or app code. Everything 
 hackathon.
 
 Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts),
-the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk) and
+the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk),
+[smart-account-kit](https://github.com/stellar/smart-account-kit), OpenZeppelin
+[Stellar Channels](https://docs.openzeppelin.com/relayer/guides/stellar-channels-guide) and
 [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit). Tests also
 use the [Manatee Wallet](https://github.com/lightsail-network/manatee-wallet) ML-DSA
 verifier.
