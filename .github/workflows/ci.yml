@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.100.0
+  STELLAR_CLI_VERSION: 30.0.1
+  STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32v1-none --no-self-update
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Install Stellar CLI (official release, checksum verified)
+        run: |
+          file="stellar-cli-$STELLAR_CLI_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" "https://github.com/stellar/stellar-cli/releases/download/v$STELLAR_CLI_VERSION/$file"
+          echo "$STELLAR_CLI_SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/stellar"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/stellar"
+          dirname "$(find "$RUNNER_TEMP/stellar" -type f -name stellar | head -1)" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+
+      # The factory embeds the circle and reputation wasm, so those come first.
+      - name: Build contracts
+        run: |
+          stellar contract build --package turn-circle
+          stellar contract build --package turn-reputation
+          stellar contract build --package turn-factory
+          stellar contract build --package turn-guard
+
+      - name: Test contracts
+        run: cargo test --workspace --locked --no-fail-fast
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix scripts --no-audit --no-fund
+      - run: npm run typecheck --prefix scripts
