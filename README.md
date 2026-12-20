@@ -21,7 +21,9 @@ when someone walks away.
 
 ## Try it
 
-You need Node 22.12 or later. Nothing to configure, no wallet, no keys.
+**Live: [turn-stellar.vercel.app](https://turn-stellar.vercel.app)** (testnet, no wallet needed)
+
+To run it yourself you need Node 22.12 or later. Nothing to configure, no keys.
 
 **The app.** Choose *Try it without a wallet*, then *Start a demo circle*, and play a whole
 circle with three bots in about 10 minutes ([walkthrough](docs/DEMO.md)):
