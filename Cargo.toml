@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = ["contracts/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/avishrakshe/Turn---stellar-saving-circle-"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "30.0.0"
+# OpenZeppelin Contracts for Stellar. The crates.io release (0.8.0) targets
+# soroban-sdk 28; this commit on `main` is the "Bump soroban-sdk to 30.0.0" change.
+# Pinned by rev so builds are reproducible. Unreleased and unaudited at this rev.
+stellar-accounts = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "a3725b841f2209cb686e7597258b71e852c928f1" }
+stellar-access = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "a3725b841f2209cb686e7597258b71e852c928f1" }
+stellar-contract-utils = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "a3725b841f2209cb686e7597258b71e852c928f1" }
+stellar-macros = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "a3725b841f2209cb686e7597258b71e852c928f1" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Tests run the contracts' wasm in an interpreter, which is very slow unoptimized.
+# Overflow checks and debug assertions stay on.
+[profile.test.package."*"]
+opt-level = 2
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true

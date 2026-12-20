@@ -1,0 +1,7 @@
+# Windows + GNU (MinGW) host only: dependencies such as OpenZeppelin's
+# stellar-access declare `crate-type = ["lib", "cdylib"]`, and a native test
+# build of that cdylib exports more symbols than a Windows DLL allows
+# ("export ordinal too large"). Exporting nothing from host DLLs is safe:
+# tests link the rlib. Has no effect on wasm, Linux or macOS builds.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]

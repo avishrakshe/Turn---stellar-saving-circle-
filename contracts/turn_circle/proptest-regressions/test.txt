@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 2bccd823ad11ca72623ee53cd4346941ba2d2738c5711f68695b2d94d0cc6e96 # shrinks to n = 6, reserve_bps = 0, fee_bps = 0, walkers = [false, false, true, true, true, false, false], skippers = [0, 0, 0, 0, 0, 3, 0], graceful = [0, 0, 0, 0, 0, 0, 0]
