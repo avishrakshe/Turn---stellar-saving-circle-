@@ -1,0 +1,124 @@
+{
+  "circle": "CAHZAIKKNOXWHOGBNIQLKL3CENGH6T7R6SLENNWXKISNHUBJXPFEAVNO",
+  "finishedAt": "2026-12-20T14:29:04.293Z",
+  "transactions": [
+    {
+      "step": "create circle",
+      "hash": "2b1b9f8de05e88f1fb3724224b98817d8ad630319a7160769cdf4218f37dd8d0"
+    },
+    {
+      "step": "member 2 joins",
+      "hash": "ad280f148c52329c237559c6350b536228213fb3f6c1fdc12764e4cf9f5211e0"
+    },
+    {
+      "step": "member 3 joins",
+      "hash": "59a20cff7ec570d0a28d3c2ca64a030a320a0c7e4eb6dce3351c8fc3ed261a30"
+    },
+    {
+      "step": "member 4 joins",
+      "hash": "dddb5648c62b52c39b68981e9ae2af6eea1baf3a0361cca09f591cc4c5d05b88"
+    },
+    {
+      "step": "#1 pays round 1",
+      "hash": "9ae55938ce1e34fd0460a3d4506922ed8d1294d14e14010acc528ceb1545db80"
+    },
+    {
+      "step": "#2 pays round 1",
+      "hash": "d2bbe3435723eebbea358f49749ffa1c651199b6d21ccb6573c51acec1407dc4"
+    },
+    {
+      "step": "#3 pays round 1",
+      "hash": "8b3dec7abd02265f9ecd93921f1a9e1c0c821bec9b463382e28b1923ea3cb1e3"
+    },
+    {
+      "step": "#4 pays round 1",
+      "hash": "e0d03b5899f699152b89b05949bca6143dfcdf6ba1e6c38ae4f02cd7814cbba5"
+    },
+    {
+      "step": "payout of round 1",
+      "hash": "2d41e88a99f36e537445692c21f3685a56b9a6cd37e835184a3d92313dff3627"
+    },
+    {
+      "step": "#2 pays round 2",
+      "hash": "07742b05bce6797dc8e8017fdbcb3d7db32668de34e12f82ae09a0e6ae95621a"
+    },
+    {
+      "step": "#3 pays round 2",
+      "hash": "d7511fa1c28b372a89dd0cdabba8c894c34d626154627ff6c3d5f08c5db9cfc7"
+    },
+    {
+      "step": "#4 pays round 2",
+      "hash": "d3a8a49524ac0ed2e76dca1810a88445ea3983e7843a5519e290328f4e474a3e"
+    },
+    {
+      "step": "#1 is slashed",
+      "hash": "ab42f99e2f1f2c5a6d6e57b38b06b0e606238e6dfe384a9dcdc3c62e54d16372"
+    },
+    {
+      "step": "payout of round 2",
+      "hash": "91f374a6292516c5a4e6071f7e50a58e81fe79690f08c8a905dbf85e1685caf6"
+    },
+    {
+      "step": "#2 pays round 3",
+      "hash": "f357515d3954e5ddd2ae002bd02171ec823b7d0837acd43484673fe31777d4a5"
+    },
+    {
+      "step": "#3 pays round 3",
+      "hash": "a6517d0d922f267c00b481828a442ff4951ea51ef6c9f9c6b5bcb92954115acd"
+    },
+    {
+      "step": "#4 pays round 3",
+      "hash": "b5a26e23bef18f9a95a8806dc7fab5772b62c9f40c3a5758202ffd16e29ff4c6"
+    },
+    {
+      "step": "payout of round 3",
+      "hash": "b98a4c427bf314186ee6a14e18dcffa7d45d8d0fc14e5a3fb0700d5f63567c53"
+    },
+    {
+      "step": "#2 pays round 4",
+      "hash": "ccc1556d75797ff527c674fc2533ced69390640c0a4f65a0d111b54e279750c1"
+    },
+    {
+      "step": "#3 pays round 4",
+      "hash": "7181152167b944dd16544ede0ee2118e99b9625f2089d05cae1a19fe5fb49159"
+    },
+    {
+      "step": "#4 pays round 4",
+      "hash": "d92f55edeaacf2dae92eabf7f7961345a3a1346a152058b8b6f46acf5b593ff8"
+    },
+    {
+      "step": "payout of round 4",
+      "hash": "118b510a1ecccbc1b6dd8e844a23e876c82a2628234be401fbd445faad836cc4"
+    },
+    {
+      "step": "#2 claims",
+      "hash": "299f7f5d02e892909f5ea11acddc73b9e59e1f7f4c578558bc1bb3bc962fc4ab"
+    },
+    {
+      "step": "#3 claims",
+      "hash": "65f746f9dc5b27d1dc86e5f47ff6b286a08fb6afce41e083114dcdc6a0a3368b"
+    },
+    {
+      "step": "#4 claims",
+      "hash": "0e11a8e0852265d9bd6587e98b1a6f04a852a3fa563abfb2ac57d32d45583ded"
+    }
+  ],
+  "results": [
+    {
+      "address": "GDWUUIXGSNPZMLV3CIGYW2S5PZF4TULJVCWZNZ52TJVXCHRYVTIWIQEU",
+      "change": "-8000000"
+    },
+    {
+      "address": "GBQ2OWHNJKHNTOCFY7PVL7O5GVP2EIYRBD3V3OZJQP36K5AZYRL5JSN7",
+      "change": "2666666"
+    },
+    {
+      "address": "GATT7OTYUCVDRTTLGLKOIUUMHPWH6LDS7TLQ2M7H7JHM3GP5CBCEOOTB",
+      "change": "2666666"
+    },
+    {
+      "address": "GD43K7UV34AOJQQISNGK3SKLUCQKN46HZSGMWA7SQ42B5PZHRDDMDKKM",
+      "change": "2666668"
+    }
+  ]
+}

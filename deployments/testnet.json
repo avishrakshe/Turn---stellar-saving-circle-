@@ -1,0 +1,26 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-12-20T14:12:52.317Z",
+  "owner": "GANZY3XKI3B7QAETZYOWAL64L5D7HLOTKOEUEEKV2Q3PPK3RLV7I3XDG",
+  "factory": "CBSKPIVPZQQQ34OSGRPQQVLMQC3LJOF7SAHSOMNOZUMNELGQMMC3IIQS",
+  "reputation": "CDQ7O2ZRCYUVTQESSNJMOCQICH3VKIPGC4BOP7XIRBD45RYKKS6USDLN",
+  "guard": "CA6XKYDOMNC5OX75HUTCIT2GPOMZMCXQGER545UDD2BEODLPRDWQ6MQU",
+  "circleWasmHash": "0fbb0d229bfdb6acbb10251e3c51899189b6f06b6b11316339144ac2a510fcfc",
+  "token": {
+    "code": "TUSD",
+    "issuer": "GDTKRXIGIRC2WV7D2YWESQS3W5IDQQZZOYVLM4VRGC2PDQKIXMD7OVTL",
+    "contract": "CDGADLXQD62U6L5P5A56YWMDKW3FMRE7HAEXCLEDB276JY6DYLUXMDKX",
+    "note": "Test token issued by Turn for the testnet demo. It is not USDC and has no value."
+  },
+  "transactions": {
+    "deploy_token": "5c02aa6d99276c4f79a9786ed4e8131fcdbb0fabadb80e76cdc1f639842fd708",
+    "upload_turn_circle": "65d1f72fc461ca75e74adbb90c2239197f966804515f68f4e0136d857f2ab80e",
+    "upload_turn_reputation": "3ecf208f5a52320b6e425f6abde7a4345d025cf0b21720e225f9e5c626a0a44d",
+    "upload_turn_factory": "081d9f35ce8ee4cca5fe75e0e22fc12334c5e6ffcd970d5e2352e30e46ea8241",
+    "deploy_reputation": "fd4bcdecf98d961c773a8f6f195db6d3f343b9bf789f625557c71f7e8df8d798",
+    "deploy_factory": "57f1f6d08b5dbeb00dc0fade84f9406c232ef3bcd3b1926a17f34ad519edbfc0",
+    "set_factory": "e0409bed0664c4add2eeeb8eca3956e5ad2589b2ddbf7e3571b17ba5ce24ed18",
+    "upload_turn_guard": "de87987bfdf879b70bc2dee20e318932da2ecf33f7c877c4f58bcda123aadea3",
+    "deploy_guard": "8eacb043e23014a3ec0056c0e5f3d5f5c20cedf2f35b1f39370d98f33bc49999"
+  }
+}
