@@ -1,0 +1,85 @@
+# Architecture
+
+Turn is three Soroban contracts on Stellar. This page describes what the
+contracts do today; the README's status table says which parts of the product
+around them are working.
+
+```mermaid
+flowchart LR
+  M["Members"] -->|"join, contribute, leave, claim"| C["turn_circle<br/>one per savings circle"]
+  A["Anyone (a member, a bot)"] -->|"payout, cover_shortfall,<br/>slash, release_holdback"| C
+  M -->|"create_circle"| F["turn_factory"]
+  F -->|"deploys"| C
+  F -->|"registers each circle"| R["turn_reputation<br/>Turn score"]
+  C -->|"payments, defaults, completions"| R
+  C <-->|"holds and sends tokens"| T["Stellar Asset Contract"]
+```
+
+| Contract | Job | Who controls it |
+|---|---|---|
+| `turn_circle` | Holds one circle's money and applies its rules | **Nobody.** No owner, no upgrade, no withdraw function |
+| `turn_factory` | Deploys circles, lists each member's circles | Owner can pause new circles and joins, choose the wasm for future circles, and upgrade the factory |
+| `turn_reputation` | Non-transferable record per address | Owner can only choose which factory may register circles; only registered circles write records |
+
+Pausing the factory never stops a payment, payout, refund or claim in a circle.
+
+## Life of a circle
+
+1. **Forming.** The creator and each joiner lock one contribution as collateral.
+   Anyone can `leave` and get it back until the last seat fills.
+2. **Active.** The last join starts round 1 and fixes the payout order: highest
+   Turn score first, ties by join order.
+3. **Each round.** Members `contribute` (partial payments add up). After the
+   deadline anyone can call `payout`, once every share is paid or covered.
+4. **Completed.** After the last round each member in good standing calls `claim`
+   for their collateral, any holdback and an equal share of the reserve.
+
+## Default protection
+
+Someone who takes the pot early could stop paying. At payout, the part of their
+future payments that their collateral doesn't cover is **held back**.
+
+Example: 5 members, 10 each, so the pot is 50. The first winner still owes 40.
+
+| | Full cover (default) | Holdback capped at 40% of the pot |
+|---|---|---|
+| Held back | 30 | 20 |
+| Paid to the winner now | 20 | 30 |
+| Collateral + holdback | 40 | 30 |
+| If they walk away, missing | 0 | 10, shared by the other members |
+
+(Before the reserve cut, which is returned to members at the end.)
+
+With full cover, members who keep paying end with at least what they would have
+had if nobody defaulted. With a capped holdback that is **not** guaranteed, which
+is why full cover is the default.
+
+What happens when someone doesn't pay:
+
+* **Before their turn:** the reserve fronts the payment. They owe it back plus a
+  late fee, taken from their own pot.
+* **After their turn:** once the grace period ends, anyone can `slash`. Everything
+  they still have locked goes to the reserve, which pays their remaining rounds,
+  and the default is written to their Turn record.
+
+## Why a circle can't freeze
+
+* Every unpaid share can be settled by a call that anyone can make.
+* The reserve may go below zero while it fronts late payers. With full cover the
+  cash is still there, because everyone already paid out has at least what they
+  owe locked.
+* If a winner can't receive the money (no trustline, or frozen by the token's
+  issuer), it stays in their name and the circle moves on. They collect it with
+  `release_holdback` or `claim`.
+* Late fee plus reserve cut, times the number of members, can't exceed one
+  contribution, so a late payer's pot and collateral always repay their debt.
+
+## Trust assumptions
+
+* **Token issuer.** The issuer of testnet USDC can freeze balances, including a
+  circle's. No contract rule can prevent that.
+* **Token choice.** A circle works with any token its creator picks. Members should
+  check which token it is before joining, and the app should show it. Circles
+  using a worthless token can still raise a Turn score.
+* **Factory owner.** Controls future circles, never existing ones.
+* **Not audited.** Testnet only.

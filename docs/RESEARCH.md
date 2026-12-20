@@ -172,6 +172,21 @@ Source: <https://github.com/stellar/smart-account-kit>
 * The kit's `StellarWalletsKitAdapter` wants `@creit-tech/stellar-wallets-kit`
   2.x, not the v3 package.
 
+Testnet addresses (from the kit's `docs/deployments-stellar-accounts-0.8-2026-10-25.md`
+and `demo/.env.example`, read 20 Dec 2026):
+
+| Piece | Testnet value |
+|---|---|
+| Smart account wasm (v0.8.0) | `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1` |
+| WebAuthn (passkey) verifier | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
+| Ed25519 verifier | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` |
+| Spending-limit policy (v0.8.0) | `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5` |
+| Fee-sponsoring relayer proxy (SDF demo) | `https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev` |
+
+* Keep the existing verifiers: a verifier address is part of each signer's
+  identity, so a new one would not match existing passkeys.
+* The relayer proxy is SDF's shared demo service with no uptime promise. It needs
+  no key in the browser, unlike calling the Channels API directly.
 ## OpenZeppelin Relayer / Stellar Channels — Tier 2
 
 Source: <https://developers.stellar.org/docs/tools/openzeppelin-relayer>,
