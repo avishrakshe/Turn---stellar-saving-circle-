@@ -10,6 +10,7 @@
   },
   "scripts": {
     "deploy": "tsx --env-file-if-exists=../.env deploy.ts",
+    "faucet": "tsx --env-file-if-exists=../.env faucet.ts",
     "demo": "tsx --env-file-if-exists=../.env demo.ts",
     "typecheck": "tsc --noEmit"
   },

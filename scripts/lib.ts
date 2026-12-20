@@ -120,6 +120,8 @@ export interface Deployment {
   factory: string
   reputation: string
   guard: string
+  /** Gives out the test token. Added by deploy.ts or faucet.ts. */
+  faucet?: string
   circleWasmHash: string
   token: { code: string; issuer: string; contract: string; note: string }
   transactions: Record<string, string>

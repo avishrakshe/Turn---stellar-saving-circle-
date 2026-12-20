@@ -18,6 +18,7 @@ import {
   TEST_ASSET_CODE,
 } from './lib.ts'
 import type { Deployment } from './lib.ts'
+import { deployFaucet } from './faucet.ts'
 
 const transactions: Record<string, string> = {}
 
@@ -68,6 +69,7 @@ async function main() {
   })
   record('set_factory', (await call(deployer, reputation, 'set_factory', { factory })).hash)
   const guard = await deploy(deployer, 'guard', await upload(deployer, 'turn_guard'), null)
+  const faucet = await deployFaucet(deployer, issuer, token, record)
 
   const deployment: Deployment = {
     network: 'testnet',
@@ -76,6 +78,7 @@ async function main() {
     factory,
     reputation,
     guard,
+    faucet,
     circleWasmHash,
     token: {
       code: asset.getCode(),
@@ -87,7 +90,7 @@ async function main() {
   }
   mkdirSync(dirname(DEPLOYMENT_FILE), { recursive: true })
   writeFileSync(DEPLOYMENT_FILE, `${JSON.stringify(deployment, null, 2)}\n`)
-  console.log(`\nFactory     ${factory}\nReputation  ${reputation}\nGuard       ${guard}\nTest token  ${token}\nSaved to deployments/testnet.json`)
+  console.log(`\nFactory     ${factory}\nReputation  ${reputation}\nGuard       ${guard}\nFaucet      ${faucet}\nTest token  ${token}\nSaved to deployments/testnet.json`)
 }
 
 await main()

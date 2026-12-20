@@ -21,6 +21,10 @@
     "deploy_factory": "57f1f6d08b5dbeb00dc0fade84f9406c232ef3bcd3b1926a17f34ad519edbfc0",
     "set_factory": "e0409bed0664c4add2eeeb8eca3956e5ad2589b2ddbf7e3571b17ba5ce24ed18",
     "upload_turn_guard": "de87987bfdf879b70bc2dee20e318932da2ecf33f7c877c4f58bcda123aadea3",
-    "deploy_guard": "8eacb043e23014a3ec0056c0e5f3d5f5c20cedf2f35b1f39370d98f33bc49999"
-  }
+    "deploy_guard": "8eacb043e23014a3ec0056c0e5f3d5f5c20cedf2f35b1f39370d98f33bc49999",
+    "upload_turn_faucet": "d27305fad8bb451740035d73f1dd3622b1dbfad3be1933d8d3bf03be3376275a",
+    "deploy_faucet": "e360414665650f8e6a71e71850a1bd6e92847ed878517120cf77cfa278538224",
+    "set_token_admin": "a3b93142e575f4f09447645cb9000e1c83e8b08737475ffcaa0e4b074e5ca690"
+  },
+  "faucet": "CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP"
 }
