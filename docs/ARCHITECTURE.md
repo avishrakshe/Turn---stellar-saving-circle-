@@ -1,6 +1,6 @@
 # Architecture
 
-Turn is three Soroban contracts on Stellar. This page describes what the
+Turn is four Soroban contracts on Stellar. This page describes what the
 contracts do today; the README's status table says which parts of the product
 around them are working.
 
@@ -20,6 +20,7 @@ flowchart LR
 | `turn_circle` | Holds one circle's money and applies its rules | **Nobody.** No owner, no upgrade, no withdraw function |
 | `turn_factory` | Deploys circles, lists each member's circles | Owner can pause new circles and joins, choose the wasm for future circles, and upgrade the factory |
 | `turn_reputation` | Non-transferable record per address | Owner can only choose which factory may register circles; only registered circles write records |
+| `turn_guard` | Optional policy for a member's smart account, see below | **Nobody.** Each account sets its own rules |
 
 Pausing the factory never stops a payment, payout, refund or claim in a circle.
 
@@ -73,6 +74,27 @@ What happens when someone doesn't pay:
   `release_holdback` or `claim`.
 * Late fee plus reserve cut, times the number of members, can't exceed one
   contribution, so a late payer's pot and collateral always repay their debt.
+
+## Limiting the everyday key
+
+Members can use an OpenZeppelin smart account, where a passkey signs everyday
+payments and bigger actions need a second, quantum-safe ML-DSA key. Two gaps in the
+standard building blocks would let a stolen passkey do more than pay a share, so
+Turn adds `turn_guard`:
+
+| With a stolen passkey | Standard rules | With `turn_guard` |
+|---|---|---|
+| Pay the member's share | Yes | Yes |
+| Send money to the thief | Yes, up to the spending limit | No |
+| `join`, `leave` or `claim` | Yes | No, needs both keys |
+| Change the account's keys or rules | No, needs both keys | No, needs both keys |
+
+One gap remains: the passkey can transfer tokens straight to the circle, up to the
+spending limit. The member would lose that money, but the thief gains nothing.
+
+The contract tests check this with real signatures against the account, spending
+limit and verifier contracts that are live on testnet. The app does not use smart
+accounts yet.
 
 ## Trust assumptions
 

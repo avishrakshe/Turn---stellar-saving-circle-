@@ -124,7 +124,9 @@ the [Manatee verifier](https://github.com/lightsail-network/manatee-wallet/tree/
 
 * **Readiness of Turn's contracts:** they authorize members only with
   `require_auth` and never check a signature themselves, so `C...` accounts with
-  any signer type should work unchanged. A test with an ML-DSA account is planned.
+  any signer type should work unchanged. Tests cover
+  contributing and leaving with real signatures (`contracts/turn_guard/src/test.rs`);
+  joining and receiving a payout that way are still to be tested.
 * **Verifier:** Manatee, testnet `CANJ3PIMAOBUEIJRQN7FZ2MHUISKQH7PDXHU4L5HLRMK6HSUSFTB6J43`,
   MIT, community-maintained, **unaudited**. No storage, admin or upgrade function.
   The live wasm's hash was checked against the published one:
@@ -138,18 +140,25 @@ the [Manatee verifier](https://github.com/lightsail-network/manatee-wallet/tree/
 
 | Account rule | Scope | Needs |
 |---|---|---|
-| Everyday | `CallContract(circle)` | Passkey |
-| Small payments | `CallContract(token)` + spending-limit policy | Passkey, up to the limit |
+| Everyday | `CallContract(circle)` + Turn guard | Passkey, only for `contribute` |
+| Payments into the circle | `CallContract(token)` + Turn guard + spending-limit policy | Passkey, only to the circle, up to the limit |
 | Everything else, including managing the account | `Default`, no expiry | Passkey **and** ML-DSA |
 | Recovery | `CallContract(own account)` + weighted-threshold policy | ML-DSA **and** 2 of 3 guardians |
 
 * Recovery weights: ML-DSA 10, each guardian 1, threshold 12. Guardians alone
   reach 3 and ML-DSA alone reaches 10, so neither is enough.
-* Rules are scoped to a contract, not a function. The everyday rule therefore also
-  covers `join`, `leave` and `claim`. Those only ever pay the member's own account.
-* The spending-limit policy allows only `transfer`, to any address. A stolen or
-  forged passkey could still send up to the limit, so the limit should stay close
-  to one contribution.
+* **Why a guard is needed.** Account rules cover a whole contract, so a plain
+  everyday rule would also allow `join`, `leave` and `claim`. The spending-limit
+  policy allows a `transfer` to any address, so a stolen passkey could pay anyone up
+  to the limit.
+* **`contracts/turn_guard`** closes both. It is a policy that allows only listed
+  functions of a circle, or only listed recipients of a token. The recipient check is
+  OpenZeppelin's `recipient_guard`, which is on `main` but was not in v0.8.0.
+* Each circle gets its own pair of rules, so the limit can match that circle's
+  contribution.
+* What a stolen passkey can still do: pay the member's own circle, up to the limit.
+  Through `contribute` that only pays what the member owes. A plain transfer to the
+  circle would be lost to the member, though the thief gains nothing from it.
 * The client picks the rule for each action, so any leftover passkey-only
   `Default` rule is a bypass and must be removed, in a separate transaction, after
   the new rule has been tested.

@@ -1,0 +1,61 @@
+# Working on Turn
+
+Turn is a savings circle (ROSCA) on Stellar **testnet**. Read
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the money moves and
+[docs/RESEARCH.md](docs/RESEARCH.md) for the Stellar APIs and versions in use.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `contracts/turn_circle` | One circle's money and rules. No admin, no upgrade |
+| `contracts/turn_factory` | Deploys circles. Embeds the circle and reputation wasm |
+| `contracts/turn_reputation` | Turn score per address |
+| `contracts/turn_guard` | Smart-account policy that limits a member's everyday key |
+| `scripts/` | Testnet deploy and demo (TypeScript) |
+| `deployments/` | Public contract IDs and transaction hashes |
+
+## Tools
+
+Rust 1.100.0 with the `wasm32v1-none` target, Stellar CLI 30.0.1, Node 22.12 or later.
+
+## Build and test
+
+Build order matters: the factory and the tests embed the circle and reputation wasm.
+
+```sh
+stellar contract build --package turn-circle
+stellar contract build --package turn-reputation
+stellar contract build --package turn-factory
+stellar contract build --package turn-guard
+cargo test --workspace --locked
+npm ci --prefix scripts && npm run typecheck --prefix scripts
+```
+
+Use `stellar contract build`, not `cargo build`, for wasm: soroban-sdk 28 and
+later refuses a plain cargo wasm build. After changing the circle or reputation
+contract, rebuild its wasm before running the factory or guard tests, or they
+test the old code.
+
+## Testnet
+
+```sh
+npm run deploy:testnet   # deploys Turn, writes deployments/testnet.json
+npm run demo             # runs a full circle where one member walks away
+```
+
+Keys are generated on first use in `.stellar/` (gitignored) and funded by
+friendbot. `.env.example` lists the optional overrides.
+
+## Rules
+
+* **Testnet only.** The scripts hard-code testnet. Do not add a mainnet option.
+* **Never commit secrets:** `.env`, `.stellar/`, secret keys, seed phrases.
+* **Every contract rule gets a test.** Tests must run under the network's resource
+  limits, so do not call `reset_unlimited()` in factory or guard tests.
+* **No way to withdraw a circle's money outside its rules,** for anyone,
+  including the deployer. Pausing may only stop new circles and joins.
+* **Contracts authorize with `require_auth` only.** Signature checks belong in the
+  member's account, so that passkeys and ML-DSA keys keep working.
+* **Never claim what doesn't run.** Label anything mocked or unfinished in the README.
+* Conventional commit messages. Never force-push `main`.
