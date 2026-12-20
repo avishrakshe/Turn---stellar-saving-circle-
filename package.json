@@ -1,13 +1,14 @@
 {
   "name": "turn",
   "private": true,
+  "type": "module",
   "description": "Turn: savings circles on Stellar",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "app": "npm ci --prefix app --no-audit --no-fund && npm run dev --prefix app",
+    "app": "npm ci --prefix api --no-audit --no-fund && npm ci --prefix app --no-audit --no-fund && npm run dev --prefix app",
     "demo": "npm ci --prefix scripts --no-audit --no-fund && npm run demo --prefix scripts",
     "deploy:testnet": "npm ci --prefix scripts --no-audit --no-fund && npm run deploy --prefix scripts"
   }

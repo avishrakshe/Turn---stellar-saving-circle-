@@ -80,5 +80,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # vite.config.ts serves api/relay.ts locally, so its type check needs api/ too.
+      - run: npm ci --prefix api --no-audit --no-fund
       - run: npm ci --prefix app --no-audit --no-fund
       - run: npm run build --prefix app
