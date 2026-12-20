@@ -29,6 +29,8 @@ const ROUND_SECS = 120n
 const GRACE_SECS = 20n
 /** How long to wait for the ledger clock to pass a deadline before giving up. */
 const READY_TIMEOUT_MS = 60_000
+/** How long a free read may be retried while an RPC server catches up. */
+const LAG_TIMEOUT_MS = 15_000
 
 interface CircleState {
   current_round: number
@@ -58,39 +60,25 @@ function clientFor(key: Keypair, contractId: string): Promise<contract.Client> {
   return client
 }
 
-async function read<T>(contractId: string, name: string, args: Record<string, unknown> = {}): Promise<T> {
-  const tx = await contract.Client.invoke<T>(await clientFor(keeper, contractId), name, args)
-  return tx.result
-}
-
-/** Simulates first (throws if the contract would refuse), then signs and sends. */
-async function act<T>(
+/**
+ * Simulates a call until the contract accepts it. Only this free step is ever
+ * retried, never a sent transaction. The public RPC has several servers, and one
+ * can be a ledger behind the last transaction.
+ */
+async function simulate<T>(
   key: Keypair,
   contractId: string,
   name: string,
   args: Record<string, unknown>,
-  label: string,
-): Promise<T> {
-  const tx = await contract.Client.invoke<T>(await clientFor(key, contractId), name, args)
-  void tx.result
-  const sent = await tx.signAndSend()
-  const hash = sent.sendTransactionResponse?.hash ?? ''
-  transactions.push({ step: label, hash })
-  console.log(`  ${label}\n    ${explorerTx(hash)}`)
-  return sent.result
-}
-
-/**
- * Waits for a deadline (unix seconds), then until the contract agrees that it
- * has passed. Only the free simulation is retried, never a sent transaction.
- */
-async function waitUntilAllowed(deadline: bigint, contractId: string, name: string, args: Record<string, unknown>) {
-  await sleep(Math.max(0, Number(deadline) * 1000 - Date.now()))
-  const giveUp = Date.now() + READY_TIMEOUT_MS
+  patienceMs = LAG_TIMEOUT_MS,
+): Promise<contract.AssembledTransaction<T>> {
+  const giveUp = Date.now() + patienceMs
   for (;;) {
     try {
-      await read(contractId, name, args)
-      return
+      const tx = await contract.Client.invoke<T>(await clientFor(key, contractId), name, args)
+      // Throws if the contract refused. `tx.result` would return the error instead.
+      void tx.simulationData
+      return tx
     } catch (error) {
       if (Date.now() > giveUp) throw error
       await sleep(2_000)
@@ -98,6 +86,38 @@ async function waitUntilAllowed(deadline: bigint, contractId: string, name: stri
   }
 }
 
+async function read<T>(contractId: string, name: string, args: Record<string, unknown> = {}): Promise<T> {
+  return (await simulate<T>(keeper, contractId, name, args)).result
+}
+
+/** Reads until `ok`, for values a lagging server may still show as they were. */
+async function readUntil<T>(get: () => Promise<T>, ok: (value: T) => boolean, what: string): Promise<T> {
+  const giveUp = Date.now() + READY_TIMEOUT_MS
+  for (;;) {
+    const value = await get()
+    if (ok(value)) return value
+    if (Date.now() > giveUp) throw new Error(`Timed out waiting: ${what}`)
+    await sleep(2_000)
+  }
+}
+
+/** Signs and sends a call. `notBefore` (unix seconds) is a deadline it must wait for. */
+async function act<T>(
+  key: Keypair,
+  contractId: string,
+  name: string,
+  args: Record<string, unknown>,
+  label: string,
+  notBefore = 0n,
+): Promise<T> {
+  await sleep(Math.max(0, Number(notBefore) * 1000 - Date.now()))
+  const tx = await simulate<T>(key, contractId, name, args, READY_TIMEOUT_MS)
+  const sent = await tx.signAndSend()
+  const hash = sent.sendTransactionResponse?.hash ?? ''
+  transactions.push({ step: label, hash })
+  console.log(`  ${label}\n    ${explorerTx(hash)}`)
+  return sent.result
+}
 async function createMembers(): Promise<Keypair[]> {
   const bots = Array.from({ length: MEMBERS }, () => Keypair.random())
   await Promise.all(
@@ -157,8 +177,11 @@ async function main() {
   const walker = order[0]
 
   for (let round = 0; round < MEMBERS; round++) {
-    const state = await read<CircleState>(circle, 'state')
-    if (state.current_round !== round) throw new Error(`Expected round ${round}, chain says ${state.current_round}`)
+    const state = await readUntil(
+      () => read<CircleState>(circle, 'state'),
+      (s) => s.current_round === round && s.round_start > 0n,
+      `round ${round + 1} to start`,
+    )
     const deadline = state.round_start + ROUND_SECS
     console.log(`\nRound ${round + 1} of ${MEMBERS}: ${nameOf(order[round])} receives the pot`)
 
@@ -168,11 +191,9 @@ async function main() {
     }
     if (round > 0 && !(await read<MemberInfo>(circle, 'member', { member: walker })).defaulted) {
       console.log(`  ${nameOf(walker)} took the pot and has stopped paying. Waiting for the grace period to end...`)
-      await waitUntilAllowed(deadline + GRACE_SECS, circle, 'slash', { member: walker })
-      await act(keeper, circle, 'slash', { member: walker }, `${nameOf(walker)} is slashed`)
+      await act(keeper, circle, 'slash', { member: walker }, `${nameOf(walker)} is slashed`, deadline + GRACE_SECS)
     }
-    await waitUntilAllowed(deadline, circle, 'payout', {})
-    await act(keeper, circle, 'payout', {}, `payout of round ${round + 1}`)
+    await act(keeper, circle, 'payout', {}, `payout of round ${round + 1}`, deadline)
   }
 
   console.log('\nCircle complete. Members collect their collateral, holdback and reserve share:')
@@ -180,10 +201,17 @@ async function main() {
     await act(byAddress.get(address)!, circle, 'claim', { member: address }, `${nameOf(address)} claims`)
   }
 
-  const results = await Promise.all(
-    order.map(async (address) => ({ address, change: (await balanceOf(address)) - START_BALANCE })),
+  // Every token must be accounted for: what members hold plus what the circle holds.
+  const { results, left } = await readUntil(
+    async () => ({
+      results: await Promise.all(
+        order.map(async (address) => ({ address, change: (await balanceOf(address)) - START_BALANCE })),
+      ),
+      left: await balanceOf(circle),
+    }),
+    (b) => b.results.reduce((sum, r) => sum + r.change, b.left) === 0n,
+    'all tokens to be accounted for',
   )
-  const left = await balanceOf(circle)
   console.log('\nNet result per member:')
   for (const { address, change } of results) {
     console.log(`  ${nameOf(address)} ${address === walker ? '(walked away)' : '(paid every round)'}: ${Number(change) / Number(UNIT)} ${TEST_ASSET_CODE}`)

@@ -36,7 +36,7 @@ async function deploy(
   deployer: Keypair,
   name: string,
   wasmHash: string,
-  args: Record<string, unknown>,
+  args: Record<string, unknown> | null, // null when the contract has no constructor
 ): Promise<string> {
   const tx = await contract.Client.deploy(args, { wasmHash, ...clientOptions(deployer) })
   const sent = await tx.signAndSend()
@@ -67,7 +67,7 @@ async function main() {
     circle_wasm_hash: Buffer.from(circleWasmHash, 'hex'),
   })
   record('set_factory', (await call(deployer, reputation, 'set_factory', { factory })).hash)
-  const guard = await deploy(deployer, 'guard', await upload(deployer, 'turn_guard'), {})
+  const guard = await deploy(deployer, 'guard', await upload(deployer, 'turn_guard'), null)
 
   const deployment: Deployment = {
     network: 'testnet',
