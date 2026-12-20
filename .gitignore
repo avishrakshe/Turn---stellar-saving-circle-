@@ -15,6 +15,7 @@ target/
 **/test_snapshots/
 *.wasm
 !app/public/**/*.wasm
+!contracts/turn_guard/fixtures/*.wasm
 
 # Node
 node_modules/
