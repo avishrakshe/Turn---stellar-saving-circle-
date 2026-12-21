@@ -21,8 +21,9 @@ when someone walks away.
 
 ## Try it
 
-**Live: [turn-stellar.vercel.app](https://turn-stellar.vercel.app)** (testnet). Sign up with a
-passkey: your fingerprint, face or device PIN. No wallet, no seed phrase, no fees.
+**Live: [turn-stellar.vercel.app](https://turn-stellar.vercel.app)** (testnet): what Turn is, and
+[the app](https://turn-stellar.vercel.app/app/). Sign up with a passkey: your fingerprint, face or
+device PIN. No wallet, no seed phrase, no fees. **Android:** [download the APK](https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/tag/android-v0.1.0).
 
 To run it yourself you need Node 22.12 or later. Nothing to configure for the test-account
 route. Passkey accounts also need a free testnet Channels key in `.env` (see
@@ -96,6 +97,30 @@ It never held XLM: every fee was sponsored.
 | It claims its savings back at the end | [`b49b8b568435…`](https://stellar.expert/explorer/testnet/tx/b49b8b568435d818950da1f5fb8c06e2736a9bc7ef34b543193bcb56a9563376) |
 
 It started with 500 TUSD and ended with 500.26.
+
+### Auto-pay on testnet
+
+21 Dec 2026, in Chrome with a virtual passkey. Member
+[`CA6J6X3F…STHD`](https://stellar.expert/explorer/testnet/contract/CA6J6X3FXV62DMTYJB2ZLLYJGT2PC433ZHCRHSQPP26F73BVS64QSTHD)
+turned on auto-pay in demo circle
+[`CCSDC73D…M52N`](https://stellar.expert/explorer/testnet/contract/CCSDC73DYIQPJ7V2VKF7RT6PVLV2W56TNOJDMYGNBL3NA65KBJACM52N)
+and never pressed Pay. The Circle Agent
+([`GCWFWE6F…IB7M`](https://stellar.expert/explorer/testnet/account/GCWFWE6FDHFIXVI6ZPQT722LUD3JRFOG62O42VLFXSWTQDT76ZZPIB7M))
+paid every round, each a `contribute` call authorized by the member's own account under the
+two auto-pay rules.
+
+| Step | Transaction |
+|---|---|
+| Rule 1, signed with the passkey: the agent may call only `contribute` on this circle | [`b836cd264df8…`](https://stellar.expert/explorer/testnet/tx/b836cd264df81eea6215c381f6e14fe0c8f0c112c862ee380af122413fee98b6) |
+| Rule 2, signed with the passkey: the agent may pay only this circle, capped | [`e274962129e0…`](https://stellar.expert/explorer/testnet/tx/e274962129e02ff7eb9051c803f83ed186b9bb59967c2dca0f50a76c2c47b82e) |
+| The agent pays round 1 | [`9c738f003f91…`](https://stellar.expert/explorer/testnet/tx/9c738f003f9155b8e0c56f198008908a6308ba580e123f4a90f3e69783bd094e) |
+| The agent pays round 2 | [`d668025b8e80…`](https://stellar.expert/explorer/testnet/tx/d668025b8e80c18e87a6f9b5635c07bfbd7b5336d695653675303d97745304c4) |
+| The member receives the pot | [`8e7c594e89dc…`](https://stellar.expert/explorer/testnet/tx/8e7c594e89dc4670407ba3c5d61518e946745b06657884f5ea7f5c2a4e2b46d6) |
+| The agent pays round 3 | [`6c0787f67a15…`](https://stellar.expert/explorer/testnet/tx/6c0787f67a151bb5e4b5b661d0b82425d7bc7dcc411917250cb218f6d2eb47ec) |
+| The agent pays round 4 | [`d427b41078fb…`](https://stellar.expert/explorer/testnet/tx/d427b41078fbc8df7d90341f7f4854440e149d1c9714c7c6d4c47096edc4d9c5) |
+| The member claims their savings back | [`b3349fceeda9…`](https://stellar.expert/explorer/testnet/tx/b3349fceeda9bd433597765ee6009a5075f235a7b6a8bac397ed3d9d9259fbcd) |
+
+It ended with 500.26 TUSD, as if it had paid by hand.
 ## What happens when someone walks away
 
 Five members pay 10 each, so the pot is 50. The first winner still owes 40 for the
@@ -123,9 +148,13 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
   creates an OpenZeppelin smart account on Stellar. Turn pays the testnet fees through
   OpenZeppelin's Stellar Channels, from a server function that sponsors only Turn's own
   contracts, so a member never needs XLM.
-* **A stolen passkey can't empty your account.** `turn_guard` is a policy for
-  OpenZeppelin smart accounts. It lets an everyday key pay your share of your circle
-  and nothing else.
+* **Auto-pay that can only pay your circle.** A passkey member can let Turn's Circle
+  Agent pay their share each round. Their account, not Turn, enforces the limits: the
+  agent's key may call only `contribute` on that circle and send it at most one share
+  per half round, until the circle ends.
+* **A stolen key can't empty your account.** `turn_guard` is a policy for
+  OpenZeppelin smart accounts. It lets a limited key pay your share of your circle
+  and nothing else. Auto-pay uses it today.
 * **Ready for quantum-safe accounts.** Turn never checks signatures itself, so members
   can protect bigger actions with an ML-DSA key (Protocol 30). Tests do this with real
   ML-DSA-65 signatures against contracts that are live on testnet.
@@ -140,11 +169,12 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
 | Walk-away demo | **Working** on testnet, in the app and from the command line |
 | Web app: get test funds, create, join, pay, run and finish a circle | **Working** on testnet |
 | Passkey accounts with sponsored fees: sign up, sign in on another device, get test funds, create, join, pay, receive the pot | **Working** on testnet. Tested in Chrome with a virtual passkey ([hashes below](#passkey-account-on-testnet)); not yet tried on a real phone |
+| Android app (Trusted Web Activity: the web app full screen in Chrome) | **Partial:** built, signed and [released](https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/tag/android-v0.1.0); not yet installed on a real phone |
 | Connecting a wallet (Stellar Wallets Kit) | **Partial:** the wallet picker works; signing with each wallet is not tested yet |
-| Account guard (`turn_guard`) | **Partial:** deployed and tested, not yet used by an app |
+| Auto-pay: the Circle Agent pays a passkey member's share, limited on chain by `turn_guard` and a spending limit | **Working** on testnet. Tested in Chrome with a virtual passkey: the agent paid all four rounds ([hashes below](#auto-pay-on-testnet)). Checked on the open circle page; the 15-minute schedule runs only on Vercel |
+| Account guard (`turn_guard`) | **Working** on testnet for auto-pay. Limiting the passkey itself with an ML-DSA key is not in the app yet |
 | Quantum-safe (ML-DSA) member accounts | **Partial:** contract tests only, no app and no testnet transaction yet |
 | Test money | **Mocked:** everything uses `TUSD`, a worthless test token. It is not USDC |
-| Auto-pay with the account guard | Roadmap |
 | Recovery with help from your circle | Roadmap, [designed](docs/RESEARCH.md) |
 | Cash in and out, local currency display | Roadmap |
 
@@ -157,10 +187,13 @@ possible. [How it works in detail](docs/ARCHITECTURE.md).
   after building (see [AGENTS.md](AGENTS.md)).
 * The app checks with the factory that a link leads to a real Turn circle before showing
   it, and refuses anything else.
-* The fee sponsor (`api/relay.ts`) holds only the Channels key, never a key that can move
-  money. It pays only for new passkey accounts, the faucet, the factory, real Turn circles
+* The fee sponsor (`api/relay.ts`) holds the Channels key and the Circle Agent's key. The agent's
+  key can only do what members' own accounts allow: pay their share to one circle, capped, until
+  it ends. A leaked agent key could at worst make an extra capped payment into that circle.
+  The sponsor never holds a key that can move money anywhere else. It pays only for new passkey accounts, the faucet, the factory, real Turn circles
   and a passkey account's changes to itself, only for requests from Turn's own site, and
-  rate-limits each address. Its tests send it everything else and check that it refuses.
+  rate-limits each address. Its tests (`api/relay.test.ts`) send it everything else and check
+  that it refuses.
 * smart-account-kit is unaudited, and signing in on another device relies on the public
   testnet indexer and Horizon to find the account. The kit checks what they return on
   chain before trusting it.
@@ -179,8 +212,9 @@ Full list: [trust assumptions](docs/ARCHITECTURE.md#trust-assumptions).
 
 | Path | What it is |
 |---|---|
-| [app/](app) | Web app (React, Vite, smart-account-kit, Stellar Wallets Kit) |
-| [api/](api) | The function that pays fees for passkey accounts |
+| [app/](app) | The website (`/`) and the web app (`/app/`): React, Vite, smart-account-kit, Stellar Wallets Kit |
+| [android/](android) | The Android app: a Trusted Web Activity that opens the web app |
+| [api/](api) | The function that pays fees for passkey accounts and runs auto-pay |
 | [contracts/](contracts) | The Soroban contracts and their tests |
 | [scripts/](scripts) | Testnet deploy and demo |
 | [deployments/](deployments) | Contract IDs and transaction hashes |

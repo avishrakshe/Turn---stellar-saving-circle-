@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.avishrakshe.turn",
+      "sha256_cert_fingerprints": ["76:36:9E:61:90:F5:AD:6D:61:81:DC:9B:DD:5B:BA:76:BB:A3:8D:84:4E:0B:68:46:87:80:7B:65:82:D6:4F:D6"]
+    }
+  }
+]

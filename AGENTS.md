@@ -13,8 +13,9 @@ Turn is a savings circle (ROSCA) on Stellar **testnet**. Read
 | `contracts/turn_reputation` | Turn score per address |
 | `contracts/turn_guard` | Smart-account policy that limits a member's everyday key |
 | `contracts/turn_faucet` | Gives out the worthless test token. Admin of that token only |
-| `app/` | Web app (React, Vite). Reads contract IDs from `deployments/testnet.json` |
-| `api/` | `relay.ts`: pays testnet fees for passkey accounts through OpenZeppelin Channels. A Vercel function; `npm run dev` and `preview` in `app/` serve it too |
+| `app/` | The website (`index.html`, `/`) and the web app (`app/index.html`, `/app/`). React, Vite. Reads contract IDs from `deployments/testnet.json` |
+| `android/` | Android app: a Trusted Web Activity that opens `/app/` in Chrome. The site's `/.well-known/assetlinks.json` must list its signing key |
+| `api/` | `relay.ts`: pays testnet fees for passkey accounts through OpenZeppelin Channels, and is the Circle Agent that runs auto-pay. A Vercel function; `npm run dev` and `preview` in `app/` serve it too |
 | `scripts/` | Testnet deploy and demo (TypeScript) |
 | `deployments/` | Public contract IDs and transaction hashes |
 
@@ -34,8 +35,10 @@ stellar contract build --package turn-guard
 stellar contract build --package turn-faucet
 cargo test --workspace --locked
 npm ci --prefix scripts && npm run typecheck --prefix scripts
-npm ci --prefix api && npm run typecheck --prefix api
+npm ci --prefix api && npm run typecheck --prefix api && npm test --prefix api
 npm ci --prefix app && npm run build --prefix app
+# Android (JDK 17, Android SDK). Set TURN_SIGNING_PROPERTIES to sign a release.
+cd android && ./gradlew assembleRelease
 ```
 
 Use `stellar contract build`, not `cargo build`, for wasm: soroban-sdk 28 and
@@ -57,10 +60,15 @@ friendbot. `.env.example` lists the optional overrides.
 
 * **Testnet only.** The scripts hard-code testnet. Do not add a mainnet option.
 * **Never commit secrets:** `.env`, `.stellar/`, secret keys, seed phrases, the
-  `CHANNELS_API_KEY`. That key is read only by `api/`, never by the app.
+  `CHANNELS_API_KEY`, `CIRCLE_AGENT_SECRET`, `CRON_SECRET`. They are read only by
+  `api/`, never by the app.
 * **The fee sponsor pays only for Turn.** `api/relay.ts` accepts new passkey accounts,
   the faucet, the factory, real circles (checked with the factory) and changes to a
-  passkey account's own rules. Widen it only with a reason, and keep the refusal tests.
+  passkey account's own rules. Widen it only with a reason, and keep the refusal tests
+  (`api/relay.test.ts`).
+* **The Circle Agent signs only `contribute`.** Its key gets power only from the two
+  rules a member adds (`turn_guard` plus a spending limit, one circle). Never give the
+  agent's signature to any other call.
 * **Every contract rule gets a test.** Tests must run under the network's resource
   limits, so do not call `reset_unlimited()` in factory or guard tests.
 * **No way to withdraw a circle's money outside its rules,** for anyone,
