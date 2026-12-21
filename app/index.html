@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Turn is a savings circle on Stellar. Save together and take turns, while a smart contract holds the pot, not a person." />
+    <meta property="og:title" content="Turn: save together, take turns" />
+    <meta property="og:description" content="A savings circle on Stellar where a smart contract holds the pot, not a person." />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <title>Turn: save together, take turns</title>
+    <script>
+      // Links from before the app moved to /app/ (invites, README) still work.
+      if (location.hash.startsWith('#/')) location.replace('/app/' + location.hash)
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="brand" href="/" aria-label="Turn, home">
+        <img src="/logo.svg" alt="" width="30" height="30" />
+        <span>Turn</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#safe">Why it’s safe</a>
+        <a href="#download">Download</a>
+      </nav>
+      <a class="btn compact" href="/app/">Open the app</a>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">A savings circle on Stellar</p>
+          <h1>Save together, take&nbsp;turns.</h1>
+          <p class="lead">
+            Turn is the savings circle your family already knows, rebuilt so a smart contract holds the pot, not a person. Everyone pays in each round, one
+            member takes the pot, and the circle keeps going even when someone walks away.
+          </p>
+          <div class="actions">
+            <a class="btn" href="/app/">Open the app</a>
+            <a class="btn quiet" href="#download">Download for Android</a>
+          </div>
+          <p class="note">Testnet only: no real money, nothing to lose. Sign up with your fingerprint, face or phone PIN.</p>
+        </div>
+        <figure class="hero-art">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="ring" cx="120" cy="120" r="82" />
+            <g class="seat">
+              <circle cx="120" cy="38" r="17" />
+              <circle cx="191" cy="161" r="17" />
+              <circle cx="120" cy="202" r="17" />
+              <circle cx="49" cy="161" r="17" />
+              <circle cx="49" cy="79" r="17" />
+            </g>
+            <circle class="seat now" cx="191" cy="79" r="17" />
+          </svg>
+          <div class="phone">
+            <img src="/screens/circle.png" width="780" height="1688" alt="The Turn app on a phone, showing a circle: who gets the pot when, and the member who walked away." />
+          </div>
+        </figure>
+      </section>
+
+      <section class="band" aria-labelledby="problem">
+        <h2 id="problem">The oldest way to save, with one old problem</h2>
+        <p>
+          Hundreds of millions of people save in rotating circles: a <em>chama</em> in Kenya, a <em>tanda</em> in Mexico, a <em>committee</em> in India, a
+          <em>susu</em> in Ghana. Everyone pays the same amount each round, and each round one member takes the whole pot.
+        </p>
+        <p>
+          It breaks when members live in different countries, when the person holding the cash disappears, or when someone takes the pot early and stops
+          paying. Turn is for families, friends and coworkers spread across borders.
+        </p>
+      </section>
+
+      <section id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <h3>Start a circle</h3>
+            <p>Choose the amount, how many people and how long each round lasts. Share the invite link.</p>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <h3>Everyone joins</h3>
+            <p>Each member locks a small deposit. The order of turns is fixed before the first round, so nobody can jump the queue.</p>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <h3>Pay, and take your turn</h3>
+            <p>Each round everyone pays their share, and the contract pays the whole pot to whoever’s turn it is. Or turn on auto-pay and forget about it.</p>
+          </li>
+          <li>
+            <span class="num">4</span>
+            <h3>Get your savings back</h3>
+            <p>When the last round ends, every deposit comes back, with each member’s share of the reserve.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="safe" class="band" aria-labelledby="safe-title">
+        <h2 id="safe-title">What happens when someone walks away</h2>
+        <p>
+          Five members pay 10 each, so the pot is 50. The first winner still owes 40 for the rounds to come, so Turn makes sure 40 of theirs stays locked.
+        </p>
+        <table>
+          <tbody>
+            <tr><th scope="row">Deposit they locked when joining</th><td>10</td></tr>
+            <tr><th scope="row">Held back from their pot</th><td>30</td></tr>
+            <tr><th scope="row">Paid to them now</th><td>20</td></tr>
+            <tr class="total"><th scope="row">Still locked if they walk away: exactly what they owe</th><td>40</td></tr>
+          </tbody>
+        </table>
+        <p>
+          If they stop paying, anyone can trigger the contract, and what they left behind pays their share. The members who keep paying get their full pot.
+          The demo in the app plays exactly this, with bots, in about ten minutes.
+        </p>
+      </section>
+
+      <section aria-labelledby="new-title">
+        <h2 id="new-title">Built on Stellar</h2>
+        <ul class="features">
+          <li>
+            <h3>No wallet, no seed phrase, no fees</h3>
+            <p>Sign up with a passkey. It creates a smart account on Stellar, and Turn pays the network fees for you.</p>
+          </li>
+          <li>
+            <h3>Nobody holds the money</h3>
+            <p>Each circle is a contract with no admin and no upgrade. Not even Turn can withdraw a circle’s money or pause it.</p>
+          </li>
+          <li>
+            <h3>Auto-pay that can only pay your circle</h3>
+            <p>Your own account, not Turn, sets the limits: one share per round, only to your circle, and only until it ends.</p>
+          </li>
+          <li>
+            <h3>A savings record you keep</h3>
+            <p>Every circle you finish raises your Turn score, tied to your account. Only real circles can write to it.</p>
+          </li>
+          <li>
+            <h3>Ready for quantum-safe keys</h3>
+            <p>Turn never checks signatures itself, so accounts can protect big moves with a post-quantum ML-DSA key.</p>
+          </li>
+          <li>
+            <h3>Open source</h3>
+            <p>Contracts, app and tests are public. Every testnet transaction is linked so you can check it yourself.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="download" class="band download" aria-labelledby="download-title">
+        <h2 id="download-title">Get Turn</h2>
+        <div class="options">
+          <div class="option">
+            <h3>Android</h3>
+            <p>The Android app opens Turn full screen through Chrome, so passkeys and everything else work as on the web.</p>
+            <a class="btn" id="apk" href="https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/download/android-v0.1.0/turn-0.1.0.apk">
+              Download the APK
+            </a>
+            <p class="small">
+              Version 0.1.0, for Android 6 or later with Chrome. Your phone will ask you to allow installing from your browser.
+              <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/tag/android-v0.1.0">Release notes and checksum</a>
+            </p>
+          </div>
+          <div class="option">
+            <h3>iPhone and computers</h3>
+            <p>Use Turn in your browser. On a phone you can add it to your home screen.</p>
+            <a class="btn quiet" href="/app/">Open the app</a>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="status-title">
+        <h2 id="status-title">Honest status</h2>
+        <ul class="status">
+          <li><strong>Testnet only.</strong> Turn runs on Stellar’s test network with a worthless test token, TUSD. It is not USDC.</li>
+          <li><strong>Not audited.</strong> Don’t use the code with real money.</li>
+          <li>
+            <strong>Working today:</strong> circles from start to finish, the walk-away demo, passkey accounts with free fees, and auto-pay.
+            <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-#status">Full status</a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        <img src="/logo.svg" alt="" width="22" height="22" />
+        Turn, built for Stellar Hacks: Full Orbit.
+      </p>
+      <p>
+        <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-">Source code on GitHub</a>
+        · <a href="/app/">Open the app</a>
+      </p>
+    </footer>
+    <script type="module" src="/src/site/site.ts"></script>
+  </body>
+</html>

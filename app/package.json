@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@creit-tech/stellar-wallets-kit": "npm:@creit.tech/stellar-wallets-kit@2.8.0",
-    "@fontsource/instrument-serif": "5.3.1",
-    "@fontsource/inter-tight": "5.3.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
     "@stellar/stellar-sdk": "17.5.0",
     "qrcode.react": "4.2.0",
     "react": "19.3.1",

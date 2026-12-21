@@ -16,8 +16,8 @@
   --on-sun: #2b1a05;
   --danger: light-dark(#a32d25, #f39088);
   --danger-soft: light-dark(#f7dcd8, #3c1b18);
-  --serif: 'Instrument Serif', Georgia, serif;
-  --sans: 'Inter Tight', system-ui, sans-serif;
+  --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 * {
@@ -29,6 +29,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 16px/1.5 var(--sans);
+  font-feature-settings: 'ss01';
   -webkit-font-smoothing: antialiased;
 }
 
@@ -50,13 +51,14 @@ ol {
 }
 
 h1 {
-  font: 400 clamp(2.4rem, 9vw, 3.25rem) / 1.05 var(--serif);
-  letter-spacing: -0.015em;
+  font: 600 clamp(2rem, 7.5vw, 2.6rem) / 1.08 var(--sans);
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 h2 {
   font: 600 1.0625rem/1.35 var(--sans);
+  letter-spacing: -0.01em;
 }
 
 a {
@@ -91,7 +93,8 @@ a {
   gap: 8px;
   min-height: 44px;
   color: var(--ink);
-  font: 400 1.6rem/1 var(--serif);
+  font: 650 1.35rem/1 var(--sans);
+  letter-spacing: -0.04em;
   text-decoration: none;
 }
 
@@ -138,11 +141,14 @@ a {
 }
 
 .big {
-  font: 400 2rem/1.1 var(--serif);
+  font: 500 2.25rem/1.1 var(--mono);
+  letter-spacing: -0.04em;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
+  font-family: var(--mono);
+  letter-spacing: -0.02em;
 }
 
 .card {
