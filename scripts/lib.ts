@@ -122,6 +122,8 @@ export interface Deployment {
   guard: string
   /** Gives out the test token. Added by deploy.ts or faucet.ts. */
   faucet?: string
+  /** Auto-pay key used by api/relay.ts. Only its public address is here. */
+  circleAgent?: { address: string; note: string }
   circleWasmHash: string
   token: { code: string; issuer: string; contract: string; note: string }
   transactions: Record<string, string>

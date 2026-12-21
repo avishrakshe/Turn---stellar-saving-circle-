@@ -1,22 +1,26 @@
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import type { Connect, Plugin } from 'vite'
 
 /**
- * Serves ../api/relay.ts locally the way Vercel does in production. The key is
- * read here, on the server side, and never becomes part of the app.
+ * Serves ../api/relay.ts locally the way Vercel does in production. The keys are
+ * read here, on the server side, and never become part of the app.
  */
 function localApi(): Plugin {
-  process.env.CHANNELS_API_KEY ??= loadEnv('', '..', 'CHANNELS_').CHANNELS_API_KEY
+  const env = loadEnv('', '..', ['CHANNELS_', 'CIRCLE_AGENT_', 'CRON_'])
+  for (const name of ['CHANNELS_API_KEY', 'CIRCLE_AGENT_SECRET', 'CRON_SECRET']) process.env[name] ??= env[name]
+  type Handler = (request: Request) => Promise<Response>
   const handle: Connect.NextHandleFunction = async (req, res) => {
     const chunks: Buffer[] = []
     for await (const chunk of req) chunks.push(chunk as Buffer)
-    const { POST } = (await import('../api/relay.ts')) as { POST: (request: Request) => Promise<Response> }
-    const answer = await POST(
+    const api = (await import('../api/relay.ts')) as { POST: Handler; GET: Handler }
+    const get = req.method === 'GET'
+    const answer = await (get ? api.GET : api.POST)(
       new Request(`http://${req.headers.host}/api/relay`, {
-        method: 'POST',
-        headers: { origin: req.headers.origin ?? '', host: req.headers.host ?? '' },
-        body: Buffer.concat(chunks),
+        method: get ? 'GET' : 'POST',
+        headers: { origin: req.headers.origin ?? '', host: req.headers.host ?? '', authorization: req.headers.authorization ?? '' },
+        body: get ? undefined : Buffer.concat(chunks),
       }),
     )
     res.writeHead(answer.status, { 'content-type': 'application/json' })
@@ -36,5 +40,11 @@ export default defineConfig({
   resolve: { alias: { '@creit.tech/stellar-wallets-kit': '@creit-tech/stellar-wallets-kit' } },
   // deployments/testnet.json lives one level up and is shared with the scripts.
   server: { fs: { allow: ['..'] } },
-  build: { target: 'es2023' },
+  // Two pages: the home page at / and the app at /app/.
+  build: {
+    target: 'es2023',
+    rollupOptions: {
+      input: { site: resolve(import.meta.dirname, 'index.html'), app: resolve(import.meta.dirname, 'app/index.html') },
+    },
+  },
 })

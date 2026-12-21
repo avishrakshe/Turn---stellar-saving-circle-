@@ -3,5 +3,8 @@
   "framework": null,
   "installCommand": "npm ci --prefix app --no-audit --no-fund && npm ci --prefix api --no-audit --no-fund",
   "buildCommand": "npm run build --prefix app",
-  "outputDirectory": "app/dist"
+  "outputDirectory": "app/dist",
+  "schedules": {
+    "autopay": { "schedule": "*/15 * * * *", "path": "/api/relay", "requestMethod": "GET" }
+  }
 }

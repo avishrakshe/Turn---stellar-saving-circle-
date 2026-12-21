@@ -26,5 +26,9 @@
     "deploy_faucet": "e360414665650f8e6a71e71850a1bd6e92847ed878517120cf77cfa278538224",
     "set_token_admin": "a3b93142e575f4f09447645cb9000e1c83e8b08737475ffcaa0e4b074e5ca690"
   },
-  "faucet": "CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP"
+  "faucet": "CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP",
+  "circleAgent": {
+    "address": "GCWFWE6FDHFIXVI6ZPQT722LUD3JRFOG62O42VLFXSWTQDT76ZZPIB7M",
+    "note": "Signs only auto-pay contributions. Member accounts limit it on chain to contribute on one circle, capped by a spending limit."
+  }
 }

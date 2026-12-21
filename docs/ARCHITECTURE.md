@@ -94,8 +94,9 @@ One gap remains: the passkey can transfer tokens straight to the circle, up to t
 spending limit. The member would lose that money, but the thief gains nothing.
 
 The contract tests check this with real signatures against the account, spending
-limit and verifier contracts that are live on testnet. The app does not use smart
-accounts yet.
+limit and verifier contracts that are live on testnet. The app uses `turn_guard` for
+[auto-pay](#auto-pay), where the limited key is the Circle Agent's; limiting the
+passkey itself with a second ML-DSA key is not in the app yet.
 
 ## Passkey accounts and fees
 
@@ -123,6 +124,44 @@ the Channels API key, and it refuses anything Turn doesn't need:
 It also checks that the request comes from Turn's own site and limits each address to
 60 requests in 10 minutes. The limit is kept per server instance, so it slows abuse
 rather than stopping it; Channels' own fair-use limits apply on top.
+
+## Auto-pay
+
+A passkey member can let Turn's **Circle Agent** pay their share each round. The
+agent is an Ed25519 key held by `api/relay.ts` (`CIRCLE_AGENT_SECRET`; its address is
+`circleAgent` in `deployments/testnet.json`). On its own the key can do nothing: its
+power comes from two rules the member adds to their own account, each signed with
+the passkey:
+
+| Rule | Context | Signer | Policies |
+|---|---|---|---|
+| `autopay:<circle>` | Calls to this circle | The agent | `turn_guard` `OnlyFunctions(["contribute"])` |
+| `autocap:<circle>` | Calls to the token | The agent | `turn_guard` `OnlyRecipients([circle])`, OpenZeppelin spending limit |
+
+The limit is one share plus the largest late fee, within half a round. Both rules
+expire on their own soon after the circle ends: at least a round and a day after its
+last deadline, counted in ledgers. Turning auto-pay off removes
+them.
+
+The agent pays when someone has the circle open (the page asks once per round,
+and again at most once a minute), and a Vercel schedule runs every 15 minutes for the
+circles nobody is looking at. For each member who owes, the agent checks that the
+account runs the v0.8.0 code and has both rules, simulates `contribute(member,
+owed)`, signs only the member's authorization of that call with the two rule IDs,
+and sends it through Channels. The account then checks everything again on chain.
+
+| With the agent's key | Allowed? |
+|---|---|
+| Pay the member's share in that circle | Yes, up to the limit |
+| Call any other function of the circle (`leave`, `claim`, …) | No: `turn_guard` |
+| Send the token anywhere but the circle | No: `turn_guard` |
+| Send more than the limit | No: spending limit |
+| Use any other circle, or change the account | No: no rule matches |
+
+The same gap as with a passkey remains: someone with the agent's key could make an
+extra transfer to that circle, up to the limit. The member would lose it; the thief
+gains nothing. The rules come from OpenZeppelin's account and `turn_guard`, and are
+tested in `contracts/turn_guard/src/test.rs` with real signatures.
 
 **Signing in on another device.** The kit only trusts an account once it has checked,
 on chain, the transaction that created it: the deployer, the salt (the hash of the
