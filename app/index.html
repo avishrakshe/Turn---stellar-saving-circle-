@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#E8E6E6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14100E" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="Turn is a savings circle on Stellar. Save together and take turns, while a smart contract holds the pot, not a person." />
     <meta property="og:title" content="Turn: save together, take turns" />
     <meta property="og:description" content="A savings circle on Stellar where a smart contract holds the pot, not a person." />
@@ -15,6 +15,13 @@
     <script>
       // Links from before the app moved to /app/ (invites, README) still work.
       if (location.hash.startsWith('#/')) location.replace('/app/' + location.hash)
+      // Content starts hidden for its entrance only when motion is welcome. If the
+      // animation script does not start, everything is shown anyway.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const root = document.documentElement
+        root.classList.add('motion')
+        setTimeout(() => root.classList.contains('motion-ready') || root.classList.remove('motion'), 2500)
+      }
     </script>
   </head>
   <body>
@@ -29,136 +36,217 @@
         <a href="#safe">Why it’s safe</a>
         <a href="#download">Download</a>
       </nav>
-      <a class="btn compact" href="/app/">Open the app</a>
+      <a class="btn dark compact" href="/app/">Open the app</a>
     </header>
 
     <main id="main">
-      <section class="hero">
-        <div class="hero-text">
-          <p class="eyebrow">A savings circle on Stellar</p>
-          <h1>Save together, take&nbsp;turns.</h1>
-          <p class="lead">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="tag rise"><span class="dot" aria-hidden="true"></span>A savings circle on Stellar</p>
+          <h1 id="hero-title">
+            <span class="line"><span class="mask">Save together,</span></span>
+            <span class="line"><span class="mask">take&nbsp;turns.</span></span>
+          </h1>
+          <p class="lead rise">
             Turn is the savings circle your family already knows, rebuilt so a smart contract holds the pot, not a person. Everyone pays in each round, one
             member takes the pot, and the circle keeps going even when someone walks away.
           </p>
-          <div class="actions">
-            <a class="btn" href="/app/">Open the app</a>
-            <a class="btn quiet" href="#download">Download for Android</a>
+          <div class="actions rise">
+            <a class="btn dark" href="/app/">Open the app <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn ghost" href="#download">Download for Android</a>
           </div>
-          <p class="note">Testnet only: no real money, nothing to lose. Sign up with your fingerprint, face or phone PIN.</p>
+          <p class="note rise">Testnet only: no real money, nothing to lose. Sign up with your fingerprint, face or phone PIN.</p>
         </div>
-        <figure class="hero-art">
-          <svg viewBox="0 0 240 240" aria-hidden="true">
-            <circle class="ring" cx="120" cy="120" r="82" />
-            <g class="seat">
-              <circle cx="120" cy="38" r="17" />
-              <circle cx="191" cy="161" r="17" />
-              <circle cx="120" cy="202" r="17" />
-              <circle cx="49" cy="161" r="17" />
-              <circle cx="49" cy="79" r="17" />
-            </g>
-            <circle class="seat now" cx="191" cy="79" r="17" />
-          </svg>
-          <div class="phone">
-            <img src="/screens/circle.png" width="780" height="1688" alt="The Turn app on a phone, showing a circle: who gets the pot when, and the member who walked away." />
+
+        <figure class="stage">
+          <div class="scene">
+            <div class="platter" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i class="now"></i>
+            </div>
+            <div class="device">
+              <img
+                src="/screens/circle.png"
+                width="780"
+                height="1688"
+                alt="The Turn app on a phone, showing a finished circle: who got the pot when, and the member who walked away."
+              />
+            </div>
+            <span class="chip3d c1" aria-hidden="true"><b>chama</b>Kenya</span>
+            <span class="chip3d c2" aria-hidden="true"><b>tanda</b>Mexico</span>
+            <span class="chip3d c3" aria-hidden="true"><b>committee</b>India</span>
+            <span class="chip3d c4" aria-hidden="true"><b>susu</b>Ghana</span>
           </div>
         </figure>
       </section>
 
-      <section class="band" aria-labelledby="problem">
-        <h2 id="problem">The oldest way to save, with one old problem</h2>
-        <p>
-          Hundreds of millions of people save in rotating circles: a <em>chama</em> in Kenya, a <em>tanda</em> in Mexico, a <em>committee</em> in India, a
-          <em>susu</em> in Ghana. Everyone pays the same amount each round, and each round one member takes the whole pot.
-        </p>
-        <p>
-          It breaks when members live in different countries, when the person holding the cash disappears, or when someone takes the pot early and stops
-          paying. Turn is for families, friends and coworkers spread across borders.
-        </p>
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>chama <em>Kenya</em></span><span>tanda <em>Mexico</em></span><span>committee <em>India</em></span><span>susu <em>Ghana</em></span>
+          <span>stokvel <em>South Africa</em></span><span>paluwagan <em>Philippines</em></span><span>arisan <em>Indonesia</em></span><span>equb <em>Ethiopia</em></span>
+          <span>chama <em>Kenya</em></span><span>tanda <em>Mexico</em></span><span>committee <em>India</em></span><span>susu <em>Ghana</em></span>
+          <span>stokvel <em>South Africa</em></span><span>paluwagan <em>Philippines</em></span><span>arisan <em>Indonesia</em></span><span>equb <em>Ethiopia</em></span>
+        </div>
+      </div>
+
+      <section class="problem" aria-labelledby="problem">
+        <p class="eyebrow reveal">The problem</p>
+        <h2 id="problem" class="reveal">The oldest way to save, with one old problem</h2>
+        <div class="fill-text">
+          <p>
+            Hundreds of millions of people save in rotating circles: a <em>chama</em> in Kenya, a <em>tanda</em> in Mexico, a <em>committee</em> in India, a
+            <em>susu</em> in Ghana. Everyone pays the same amount each round, and each round one member takes the whole pot.
+          </p>
+          <p>
+            It breaks when members live in different countries, when the person holding the cash disappears, or when someone takes the pot early and stops
+            paying. Turn is for families, friends and coworkers spread across borders.
+          </p>
+        </div>
       </section>
 
-      <section id="how" aria-labelledby="how-title">
-        <h2 id="how-title">How it works</h2>
-        <ol class="steps">
-          <li>
-            <span class="num">1</span>
-            <h3>Start a circle</h3>
-            <p>Choose the amount, how many people and how long each round lasts. Share the invite link.</p>
-          </li>
-          <li>
-            <span class="num">2</span>
-            <h3>Everyone joins</h3>
-            <p>Each member locks a small deposit. The order of turns is fixed before the first round, so nobody can jump the queue.</p>
-          </li>
-          <li>
-            <span class="num">3</span>
-            <h3>Pay, and take your turn</h3>
-            <p>Each round everyone pays their share, and the contract pays the whole pot to whoever’s turn it is. Or turn on auto-pay and forget about it.</p>
-          </li>
-          <li>
-            <span class="num">4</span>
-            <h3>Get your savings back</h3>
-            <p>When the last round ends, every deposit comes back, with each member’s share of the reserve.</p>
-          </li>
-        </ol>
+      <section id="how" class="how" aria-labelledby="how-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">How it works</p>
+          <h2 id="how-title" class="reveal">Four steps. One pot. Nobody in charge.</h2>
+        </div>
+        <div class="how-grid">
+          <div class="orbit-wrap" aria-hidden="true">
+            <div class="orbit" data-step="1">
+              <svg viewBox="0 0 240 240">
+                <circle class="track" cx="120" cy="120" r="86" />
+                <g class="seats">
+                  <circle class="s s1" cx="120" cy="34" r="17" />
+                  <circle class="s s2" cx="206" cy="120" r="17" />
+                  <circle class="s s3" cx="120" cy="206" r="17" />
+                  <circle class="s s4" cx="34" cy="120" r="17" />
+                </g>
+              </svg>
+              <div class="orbit-center">
+                <p class="o o1"><b>4 seats</b>Waiting for members</p>
+                <p class="o o2"><b>4 of 4</b>Order of turns fixed</p>
+                <p class="o o3"><b>Pot: 40</b>Round 1 pays seat 1</p>
+                <p class="o o4"><b>Done</b>Savings back to all</p>
+              </div>
+            </div>
+          </div>
+          <ol class="steps">
+            <li class="step active" data-step="1">
+              <span class="num">01</span>
+              <h3>Start a circle</h3>
+              <p>Choose the amount, how many people and how long each round lasts. Share the invite link.</p>
+            </li>
+            <li class="step" data-step="2">
+              <span class="num">02</span>
+              <h3>Everyone joins</h3>
+              <p>Each member locks a small deposit. The order of turns is fixed before the first round, so nobody can jump the queue.</p>
+            </li>
+            <li class="step" data-step="3">
+              <span class="num">03</span>
+              <h3>Pay, and take your turn</h3>
+              <p>Each round everyone pays their share, and the contract pays the whole pot to whoever’s turn it is. Or turn on auto-pay and forget about it.</p>
+            </li>
+            <li class="step" data-step="4">
+              <span class="num">04</span>
+              <h3>Get your savings back</h3>
+              <p>When the last round ends, every deposit comes back, with each member’s share of the reserve.</p>
+            </li>
+          </ol>
+        </div>
       </section>
 
-      <section id="safe" class="band" aria-labelledby="safe-title">
-        <h2 id="safe-title">What happens when someone walks away</h2>
-        <p>
-          Five members pay 10 each, so the pot is 50. The first winner still owes 40 for the rounds to come, so Turn makes sure 40 of theirs stays locked.
-        </p>
-        <table>
-          <tbody>
-            <tr><th scope="row">Deposit they locked when joining</th><td>10</td></tr>
-            <tr><th scope="row">Held back from their pot</th><td>30</td></tr>
-            <tr><th scope="row">Paid to them now</th><td>20</td></tr>
-            <tr class="total"><th scope="row">Still locked if they walk away: exactly what they owe</th><td>40</td></tr>
-          </tbody>
-        </table>
-        <p>
-          If they stop paying, anyone can trigger the contract, and what they left behind pays their share. The members who keep paying get their full pot.
-          The demo in the app plays exactly this, with bots, in about ten minutes.
-        </p>
+      <section id="safe" class="walk" aria-labelledby="safe-title">
+        <div class="walk-inner">
+          <p class="eyebrow reveal">Why it’s safe</p>
+          <h2 id="safe-title" class="reveal">What happens when someone walks away</h2>
+          <p class="walk-lead reveal">
+            Five members pay 10 each, so the pot is 50. The first winner still owes 40 for the rounds to come, so Turn makes sure 40 of theirs stays locked.
+          </p>
+          <div class="split" aria-hidden="true">
+            <div class="bar">
+              <span class="seg dep" style="--w: 10"><b>10</b>Deposit</span>
+              <span class="seg held" style="--w: 30"><b>30</b>Held back</span>
+              <span class="seg paid" style="--w: 20"><b>20</b>Paid now</span>
+            </div>
+            <div class="brace">
+              <span style="--w: 40">Still locked: 40</span>
+              <span style="--w: 20">Theirs now</span>
+            </div>
+          </div>
+          <table class="reveal">
+            <tbody>
+              <tr><th scope="row">Deposit they locked when joining</th><td data-count="10">10</td></tr>
+              <tr><th scope="row">Held back from their pot</th><td data-count="30">30</td></tr>
+              <tr><th scope="row">Paid to them now</th><td data-count="20">20</td></tr>
+              <tr class="total"><th scope="row">Still locked if they walk away: exactly what they owe</th><td data-count="40">40</td></tr>
+            </tbody>
+          </table>
+          <p class="walk-foot reveal">
+            If they stop paying, anyone can trigger the contract, and what they left behind pays their share. The members who keep paying get their full pot.
+            The demo in the app plays exactly this, with bots, in about ten minutes.
+          </p>
+        </div>
       </section>
 
-      <section aria-labelledby="new-title">
-        <h2 id="new-title">Built on Stellar</h2>
-        <ul class="features">
-          <li>
-            <h3>No wallet, no seed phrase, no fees</h3>
-            <p>Sign up with a passkey. It creates a smart account on Stellar, and Turn pays the network fees for you.</p>
+      <section class="built" aria-labelledby="new-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">Built on Stellar</p>
+          <h2 id="new-title" class="reveal">Everything a circle needs, nothing it has to trust</h2>
+        </div>
+        <ul class="bento">
+          <li class="wide">
+            <div class="tile espresso">
+              <span class="glyph" aria-hidden="true">01</span>
+              <h3>No wallet, no seed phrase, no fees</h3>
+              <p>Sign up with a passkey. It creates a smart account on Stellar, and Turn pays the network fees for you.</p>
+            </div>
           </li>
           <li>
-            <h3>Nobody holds the money</h3>
-            <p>Each circle is a contract with no admin and no upgrade. Not even Turn can withdraw a circle’s money or pause it.</p>
+            <div class="tile caramel">
+              <span class="glyph" aria-hidden="true">02</span>
+              <h3>Nobody holds the money</h3>
+              <p>Each circle is a contract with no admin and no upgrade. Not even Turn can withdraw a circle’s money or pause it.</p>
+            </div>
           </li>
           <li>
-            <h3>Auto-pay that can only pay your circle</h3>
-            <p>Your own account, not Turn, sets the limits: one share per round, only to your circle, and only until it ends.</p>
+            <div class="tile sage">
+              <span class="glyph" aria-hidden="true">03</span>
+              <h3>Auto-pay that can only pay your circle</h3>
+              <p>Your own account, not Turn, sets the limits: one share per round, only to your circle, and only until it ends.</p>
+            </div>
           </li>
           <li>
-            <h3>A savings record you keep</h3>
-            <p>Every circle you finish raises your Turn score, tied to your account. Only real circles can write to it.</p>
+            <div class="tile raised">
+              <span class="glyph" aria-hidden="true">04</span>
+              <h3>A savings record you keep</h3>
+              <p>Every circle you finish raises your Turn score, tied to your account. Only real circles can write to it.</p>
+            </div>
           </li>
           <li>
-            <h3>Ready for quantum-safe keys</h3>
-            <p>Turn never checks signatures itself, so accounts can protect big moves with a post-quantum ML-DSA key.</p>
+            <div class="tile slate">
+              <span class="glyph" aria-hidden="true">05</span>
+              <h3>Ready for quantum-safe keys</h3>
+              <p>Turn never checks signatures itself, so accounts can protect big moves with a post-quantum ML-DSA key.</p>
+            </div>
           </li>
-          <li>
-            <h3>Open source</h3>
-            <p>Contracts, app and tests are public. Every testnet transaction is linked so you can check it yourself.</p>
+          <li class="wide">
+            <div class="tile raised">
+              <span class="glyph" aria-hidden="true">06</span>
+              <h3>Open source</h3>
+              <p>Contracts, app and tests are public. Every testnet transaction is linked so you can check it yourself.</p>
+            </div>
           </li>
         </ul>
       </section>
 
-      <section id="download" class="band download" aria-labelledby="download-title">
-        <h2 id="download-title">Get Turn</h2>
+      <section id="download" class="download" aria-labelledby="download-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">Get Turn</p>
+          <h2 id="download-title" class="reveal">On your phone in a minute</h2>
+        </div>
         <div class="options">
-          <div class="option">
+          <div class="option caramel reveal">
             <h3>Android</h3>
             <p>The Android app opens Turn full screen through Chrome, so passkeys and everything else work as on the web.</p>
-            <a class="btn" id="apk" href="https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/download/android-v0.1.0/turn-0.1.0.apk">
+            <a class="btn dark" id="apk" href="https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/download/android-v0.1.0/turn-0.1.0.apk">
               Download the APK
             </a>
             <p class="small">
@@ -166,36 +254,42 @@
               <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-/releases/tag/android-v0.1.0">Release notes and checksum</a>
             </p>
           </div>
-          <div class="option">
+          <div class="option espresso reveal">
             <h3>iPhone and computers</h3>
             <p>Use Turn in your browser. On a phone you can add it to your home screen.</p>
-            <a class="btn quiet" href="/app/">Open the app</a>
+            <a class="btn light" href="/app/">Open the app</a>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="status-title">
-        <h2 id="status-title">Honest status</h2>
+      <section class="status-section" aria-labelledby="status-title">
+        <h2 id="status-title" class="reveal">Honest status</h2>
         <ul class="status">
-          <li><strong>Testnet only.</strong> Turn runs on Stellar’s test network with a worthless test token, TUSD. It is not USDC.</li>
-          <li><strong>Not audited.</strong> Don’t use the code with real money.</li>
-          <li>
-            <strong>Working today:</strong> circles from start to finish, the walk-away demo, passkey accounts with free fees, and auto-pay.
-            <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-#status">Full status</a>
+          <li class="reveal"><span class="pill caramel">Testnet only</span><p>Turn runs on Stellar’s test network with a worthless test token, TUSD. It is not USDC.</p></li>
+          <li class="reveal"><span class="pill rust">Not audited</span><p>Don’t use the code with real money.</p></li>
+          <li class="reveal">
+            <span class="pill sage">Working today</span>
+            <p>
+              Circles from start to finish, the walk-away demo, passkey accounts with free fees, and auto-pay.
+              <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-#status">Full status</a>
+            </p>
           </li>
         </ul>
       </section>
     </main>
 
     <footer>
-      <p>
-        <img src="/logo.svg" alt="" width="22" height="22" />
-        Turn, built for Stellar Hacks: Full Orbit.
-      </p>
-      <p>
-        <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-">Source code on GitHub</a>
-        · <a href="/app/">Open the app</a>
-      </p>
+      <div class="foot-row">
+        <p>
+          <img src="/logo.svg" alt="" width="22" height="22" />
+          Turn, built for Stellar Hacks: Full Orbit.
+        </p>
+        <p>
+          <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-">Source code on GitHub</a>
+          · <a href="/app/">Open the app</a>
+        </p>
+      </div>
+      <p class="monument" aria-hidden="true">Turn</p>
     </footer>
     <script type="module" src="/src/site/site.ts"></script>
   </body>

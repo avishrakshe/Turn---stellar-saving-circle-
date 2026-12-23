@@ -253,7 +253,10 @@ hackathon.
 The web app's look (warm monochrome, capsule shapes, a floating nav) takes inspiration from Ronas IT's
 [“Glimpse” concept on Dribbble](https://dribbble.com/shots/26181216-Social-Media-Communication-Mobile-App-Design-Concept).
 No image, icon or other asset of it is used. The app's type is [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk)
-(SIL Open Font License).
+(SIL Open Font License). The home page uses the same look; its scroll effects use
+[Motion](https://motion.dev) (MIT), and its 3D is plain CSS. It follows common patterns of
+Framer-built sites (scroll-linked 3D hero, sticky step-by-step section, word-by-word text
+reveal, bento grid) without using any Framer template or asset.
 
 Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts),
 the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk),
