@@ -1,4 +1,4 @@
-import { Connect, Facts, FundsGate, Loading } from '../components.tsx'
+import { BackLink, Connect, Facts, FundsGate, Loading } from '../components.tsx'
 import { TOKEN } from '../lib/config.ts'
 import { botNumber, loadDemo } from '../lib/demo.ts'
 import { money, period, short } from '../lib/format.ts'
@@ -11,7 +11,7 @@ import { useWallet } from '../lib/wallet.tsx'
 
 function history(r: TurnRecord): { text: string; tone: string } {
   if (r.defaults > 0) return { text: `Walked away ${r.defaults === 1 ? 'once' : `${r.defaults} times`}`, tone: 'danger' }
-  if (r.circles_completed > 0) return { text: `Finished ${r.circles_completed} circle${r.circles_completed === 1 ? '' : 's'}`, tone: 'green' }
+  if (r.circles_completed > 0) return { text: `Finished ${r.circles_completed} circle${r.circles_completed === 1 ? '' : 's'}`, tone: 'good' }
   return { text: 'New to Turn', tone: '' }
 }
 
@@ -63,11 +63,14 @@ export function Join({ id }: { id: string }) {
 
   return (
     <div className="stack">
-      <div className="stack tight">
-        <p className="muted">
-          You’re invited · {state.member_count} of {c.max_members} joined
-        </p>
-        <h1>{c.local_name}</h1>
+      <div className="profile">
+        <BackLink />
+        <div className="grow">
+          <p className="eyebrow">
+            You’re invited · {state.member_count} of {c.max_members} joined
+          </p>
+          <h1>{c.local_name}</h1>
+        </div>
       </div>
 
       <section className="card">
@@ -103,7 +106,7 @@ export function Join({ id }: { id: string }) {
             return (
               <li key={m.address}>
                 <span className="seat">{i + 1}</span>
-                <span className="grow num">{bot ? `Bot ${bot}` : short(m.address, 5)}</span>
+                <span className={bot ? 'grow' : 'grow addr'}>{bot ? `Bot ${bot}` : short(m.address, 5)}</span>
                 {past && <span className={`pill ${past.tone}`}>{past.text}</span>}
               </li>
             )

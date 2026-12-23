@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { ArrowIcon, BackIcon, ClockIcon, PotIcon, UsersIcon } from './icons.tsx'
 import { explain, getTestFunds } from './lib/chain.ts'
 import { TOKEN, TOKEN_CODE } from './lib/config.ts'
 import { money, period, short } from './lib/format.ts'
@@ -9,6 +10,59 @@ import { useTx } from './lib/tx.tsx'
 import { Status } from './lib/turn.ts'
 import type { Circle } from './lib/turn.ts'
 import { useWallet } from './lib/wallet.tsx'
+
+/** Turn's mark: six seats around a table, one taking its turn. Follows the text colour. */
+export function Logo({ size = 28 }: { size?: number }) {
+  const seats = [
+    [32, 14],
+    [47.6, 41],
+    [32, 50],
+    [16.4, 41],
+    [16.4, 23],
+  ]
+  return (
+    <svg className="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.6" />
+      {seats.map(([cx, cy]) => (
+        <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="5.6" fill="currentColor" />
+      ))}
+      <circle cx="47.6" cy="23" r="5.6" fill="var(--accent)" />
+    </svg>
+  )
+}
+
+/** Warm tones that keep bold white initials readable (at least 4.5:1). */
+const TONES = ['#946251', '#6b5e56', '#5f7385', '#542c20', '#4b6a55', '#2f221a']
+
+function tone(seed: string) {
+  let h = 0
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return TONES[h % TONES.length]
+}
+
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return 'T'
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return (words[0][0] + words[1][0]).toUpperCase()
+}
+
+/** A round badge with initials, coloured from a stable seed (an address or circle ID). */
+export function Monogram({ text, seed, size }: { text: string; seed: string; size?: 'lg' }) {
+  return (
+    <span className={`mono ${size ?? ''}`} style={{ background: tone(seed) }} aria-hidden="true">
+      {text}
+    </span>
+  )
+}
+
+export function BackLink({ href = '#/', label = 'Back' }: { href?: string; label?: string }) {
+  return (
+    <a className="back" href={href} aria-label={label}>
+      <BackIcon size={20} />
+    </a>
+  )
+}
 
 export function Facts({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
@@ -95,20 +149,21 @@ export function Connect() {
     </div>
   )
 }
+
 /** Shown when the account can't cover `need` yet. Renders nothing otherwise. */
 export function FundsGate({ need }: { need: bigint }) {
   const { signer, funds } = useWallet()
   const { run, busy } = useTx()
   if (!signer || !funds || funds.balance >= need) return null
   return (
-    <section className="card sun">
+    <section className="card accent">
       <h2>{funds.balance > 0n ? 'You need more test tokens' : 'Get test funds to start'}</h2>
       <p>
         One tap sets up your testnet account and gives you 500 {TOKEN_CODE}, a test token with no value. You can do this once an
         hour.
       </p>
       <button
-        className="btn sun full"
+        className="btn accent full"
         type="button"
         disabled={busy}
         onClick={() =>
@@ -151,7 +206,7 @@ export function Invite({ circle }: { circle: string }) {
   )
 }
 
-/** Seats around a table; the sun-coloured one receives this round's pot. */
+/** Seats around a table; the caramel one receives this round's pot. */
 export function Ring({ circle, me }: { circle: Circle; me?: string }) {
   const seats = circle.config.max_members
   const active = circle.state.status === Status.Active
@@ -166,48 +221,106 @@ export function Ring({ circle, me }: { circle: Circle; me?: string }) {
       : `${circle.members.length} of ${seats} seats taken.`
   return (
     <svg className="ring" viewBox="0 0 240 240" role="img" aria-label={label}>
-      <circle cx="120" cy="120" r="98" fill="none" stroke="var(--green-soft)" strokeWidth="5" />
+      <circle cx="120" cy="120" r="98" fill="none" stroke="var(--chip)" strokeWidth="4" />
       {Array.from({ length: seats }, (_, i) => {
         const angle = (i / seats) * 2 * Math.PI - Math.PI / 2
         const [x, y] = [120 + 98 * Math.cos(angle), 120 + 98 * Math.sin(angle)]
         const member = circle.members[i]
         const now = active && i === circle.state.current_round
         const filled = !!member && !member.info.defaulted && (!active || member.settled_this_round)
-        const color = member?.info.defaulted ? 'var(--danger)' : now ? 'var(--sun)' : 'var(--green)'
+        const color = member?.info.defaulted ? 'var(--rust)' : now ? 'var(--accent)' : 'var(--primary)'
         return (
           <g key={i}>
             {member?.address === me && me && <circle cx={x} cy={y} r={r + 5} fill="none" stroke="var(--ink)" strokeWidth="2" />}
-            <circle cx={x} cy={y} r={r} fill={filled ? color : 'var(--paper)'} stroke={member ? color : 'var(--line-strong)'} strokeWidth="3" />
+            <circle cx={x} cy={y} r={r} fill={filled ? color : 'var(--ring-bg, var(--paper))'} stroke={member ? color : 'var(--line-strong)'} strokeWidth="3" />
           </g>
         )
       })}
       <text x="120" y="104" fontSize="13" style={{ fill: 'var(--muted)' }}>
         The pot
       </text>
-      <text x="120" y="133" fontSize="27" fontFamily="var(--serif)">
+      <text x="120" y="134" fontSize="28" fontWeight="500" letterSpacing="-0.5">
         {money(pot, circle.config.token === TOKEN ? TOKEN_CODE : 'tokens')}
       </text>
-      <text x="120" y="156" fontSize="13" style={{ fill: 'var(--muted)' }}>
+      <text x="120" y="157" fontSize="13" style={{ fill: 'var(--muted)' }}>
         {active ? `${paid} of ${seats} paid` : done ? 'Every round is done' : `${circle.members.length} of ${seats} seats taken`}
       </text>
     </svg>
   )
 }
 
-export function CircleCard({ circle }: { circle: Circle }) {
-  const { config: c, state: s } = circle
-  const open = s.status === Status.Forming
+/** Whether `me` still has to pay this round. */
+export const owesNow = (circle: Circle, me?: string) =>
+  circle.state.status === Status.Active && circle.members.some((m) => m.address === me && !m.settled_this_round && !m.info.defaulted)
+
+export const circleHref = (circle: Circle) => (circle.state.status === Status.Forming ? `#/join/${circle.id}` : `#/circle/${circle.id}`)
+
+const nameOf = (circle: Circle) => circle.config.local_name || short(circle.id)
+
+/** Your circles as a row of tiles, with a tile to start a new one. */
+export function CircleStories({ circles, me }: { circles: Circle[]; me: string }) {
   return (
-    <a className="card" href={open ? `#/join/${circle.id}` : `#/circle/${circle.id}`}>
-      <div className="row between">
-        <h2 className="grow">{c.local_name || short(circle.id)}</h2>
-        <span className={`pill ${s.status === Status.Active ? 'sun' : 'green'}`}>
-          {open ? `${s.member_count} of ${c.max_members} joined` : s.status === Status.Active ? `Round ${s.current_round + 1} of ${c.max_members}` : 'Finished'}
+    <nav className="stories" aria-label="Your circles">
+      <a className="story" href="#/create">
+        <span className="story-tile add" aria-hidden="true">
+          +
         </span>
+        <span>New</span>
+      </a>
+      {circles.map((c) => (
+        <a key={c.id} className="story" href={circleHref(c)} aria-label={`${nameOf(c)}${owesNow(c, me) ? ', your share is due' : ''}`}>
+          <span className={`story-tile ${owesNow(c, me) ? 'turn' : ''}`}>
+            <Monogram text={initials(nameOf(c))} seed={c.id} />
+          </span>
+          <span aria-hidden="true">{nameOf(c)}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+function statusPill(circle: Circle, me?: string): { text: string; tone: string } {
+  const { config: c, state: s } = circle
+  if (s.status === Status.Forming) return { text: `${s.member_count} of ${c.max_members} joined`, tone: '' }
+  if (s.status === Status.Completed) return { text: 'Finished', tone: 'good' }
+  if (owesNow(circle, me)) return { text: 'Your share is due', tone: 'accent' }
+  return { text: `Round ${s.current_round + 1} of ${c.max_members}`, tone: 'dark' }
+}
+
+export function CircleCard({ circle, me }: { circle: Circle; me?: string }) {
+  const { config: c, state: s } = circle
+  const pill = statusPill(circle, me)
+  return (
+    <a className="post" href={circleHref(circle)}>
+      <div className="post-head">
+        <Monogram text={initials(nameOf(circle))} seed={circle.id} />
+        <div className="grow">
+          <h2>{nameOf(circle)}</h2>
+          <p className="small muted">
+            {money(c.contribution)} every {period(Number(c.round_secs))}
+          </p>
+        </div>
+        <span className={`pill ${pill.tone}`}>{pill.text}</span>
       </div>
-      <p className="muted">
-        {money(c.contribution)} every {period(Number(c.round_secs))}
-      </p>
+      <div className="post-art">
+        <Ring circle={circle} me={me} />
+      </div>
+      <div className="post-foot">
+        <span>
+          <UsersIcon size={18} />
+          {s.member_count}/{c.max_members}
+        </span>
+        <span>
+          <ClockIcon size={18} />
+          {s.status === Status.Active ? `Round ${s.current_round + 1}` : s.status === Status.Forming ? 'Not started' : 'Done'}
+        </span>
+        <span>
+          <PotIcon size={18} />
+          {money(c.contribution * BigInt(c.max_members))}
+        </span>
+        <span className="grow" />
+        <ArrowIcon size={18} />
+      </div>
     </a>
   )
 }

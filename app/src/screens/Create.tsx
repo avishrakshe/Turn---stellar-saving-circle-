@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Choices, Facts, FundsGate } from '../components.tsx'
+import { BackLink, Choices, Facts, FundsGate } from '../components.tsx'
 import type { Signer } from '../lib/chain.ts'
 import { TOKEN_CODE } from '../lib/config.ts'
 import { money, parseAmount, period } from '../lib/format.ts'
@@ -59,7 +59,10 @@ export function Create({ signer }: { signer: Signer }) {
         void submit()
       }}
     >
-      <h1>Create a circle</h1>
+      <div className="profile">
+        <BackLink />
+        <h1>Create a circle</h1>
+      </div>
 
       <div>
         <label className="label" htmlFor="name">

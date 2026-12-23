@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Loading } from './components.tsx'
+import { Loading, Logo } from './components.tsx'
+import { BookIcon, HomeIcon, PlusIcon } from './icons.tsx'
 import { short } from './lib/format.ts'
 import { useRoute } from './lib/router.ts'
 import { useWallet } from './lib/wallet.tsx'
@@ -25,29 +26,51 @@ export function App() {
   else if (page === 'join' && id) screen = <Join key={id} id={id} />
   else if (page === 'circle' && id) screen = <CircleScreen key={id} id={id} />
 
+  const welcome = !loading && !signer && page !== 'join' && page !== 'circle'
+  const nav = !!signer
+
+  useEffect(() => {
+    document.body.classList.toggle('has-nav', nav)
+  }, [nav])
+
   return (
     <>
-      <header className="top">
-        <a className="brand" href="#/">
-          <img src="/logo.svg" alt="" />
-          Turn
-        </a>
-        {signer ? (
-          <div className="row">
-            <span className="small muted num" title={signer.address}>
-              {kind === 'test' ? 'Test account ' : ''}
-              {short(signer.address)}
-            </span>
-            <button className="btn quiet slim" type="button" onClick={disconnect}>
-              Sign out
-            </button>
-          </div>
-        ) : (
-          <span className="pill">Testnet</span>
-        )}
-      </header>
+      {!welcome && (
+        <header className="top">
+          <a className="brand" href="#/">
+            <Logo />
+            Turn
+          </a>
+          {signer ? (
+            <div className="row">
+              <span className="pill addr" title={signer.address}>
+                {kind === 'test' ? 'Test · ' : ''}
+                {short(signer.address)}
+              </span>
+              <button className="btn quiet slim" type="button" onClick={disconnect}>
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <span className="pill">Testnet</span>
+          )}
+        </header>
+      )}
       <main>{screen}</main>
-      <footer className="foot small muted">Stellar testnet only. Test tokens, no real money. Not audited.</footer>
+      <footer className="foot">Stellar testnet only. Test tokens, no real money. Not audited.</footer>
+      {nav && (
+        <nav className="nav" aria-label="Main">
+          <a href="#/" aria-label="Home" aria-current={page === '' ? 'page' : undefined}>
+            <HomeIcon filled={page === ''} />
+          </a>
+          <a href="#/create" aria-label="Create a circle" aria-current={page === 'create' ? 'page' : undefined}>
+            <PlusIcon />
+          </a>
+          <a href="/#how" aria-label="How Turn works">
+            <BookIcon />
+          </a>
+        </nav>
+      )}
     </>
   )
 }

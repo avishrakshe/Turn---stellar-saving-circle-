@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Connect, Facts, FundsGate, Invite, Loading, Ring } from '../components.tsx'
+import { BackLink, Connect, Facts, FundsGate, initials, Invite, Loading, Monogram, Ring } from '../components.tsx'
 import { autopayLimits, requestAutopay } from '../lib/autopay.ts'
 import type { AutopayRules } from '../lib/autopay.ts'
 import { explain } from '../lib/chain.ts'
@@ -164,18 +164,45 @@ export function CircleScreen({ id }: { id: string }) {
     if (result) go('')
   }
 
+  const faceOf = (address: string) => {
+    const name = nameOf(address)
+    return name === 'You' ? 'You' : name.startsWith('Bot ') ? `B${name.slice(4)}` : address.slice(1, 3)
+  }
+
   return (
     <div className="stack">
       <div className="stack tight">
-        <p className="muted">{forming ? 'Waiting for members' : active ? `Round ${state.current_round + 1} of ${c.max_members}` : 'Finished'}</p>
-        <h1>{c.local_name}</h1>
-        <p className="muted">
-          {money(c.contribution)} every {period(Number(c.round_secs))}
-        </p>
+        <div className="profile">
+          <BackLink />
+          <Monogram text={initials(c.local_name || short(id))} seed={id} size="lg" />
+          <div className="grow">
+            <h1>{c.local_name}</h1>
+            <p className="small muted">
+              {money(c.contribution)} every {period(Number(c.round_secs))}
+            </p>
+          </div>
+        </div>
+        <div className="stats">
+          <span>
+            <span className="faces">
+              {circle.members.slice(0, 4).map((m) => (
+                <Monogram key={m.address} text={faceOf(m.address)} seed={m.address} />
+              ))}
+            </span>
+            <span>
+              <strong>{circle.members.length}</strong> of {c.max_members} members
+            </span>
+          </span>
+          <span className={`pill ${forming ? '' : active ? 'dark' : 'good'}`}>
+            {forming ? 'Waiting for members' : active ? `Round ${state.current_round + 1} of ${c.max_members}` : 'Finished'}
+          </span>
+        </div>
       </div>
       {error && <p className="note danger">{error}</p>}
 
-      <Ring circle={circle} me={signer?.address} />
+      <div className="panel">
+        <Ring circle={circle} me={signer?.address} />
+      </div>
 
       {active && (
         <p className="row between" aria-live="off">
@@ -186,12 +213,12 @@ export function CircleScreen({ id }: { id: string }) {
               `${nameOf(circle.members[state.current_round].address)} gets this pot`
             )}
           </span>
-          <span className="pill sun num">{left > 0 ? `${duration(left)} left` : waitingForGrace ? 'Waiting for late payers' : 'Payout due'}</span>
+          <span className="pill accent num">{left > 0 ? `${duration(left)} left` : waitingForGrace ? 'Waiting for late payers' : 'Payout due'}</span>
         </p>
       )}
 
       {active && me && !me.settled_this_round && !me.info.defaulted && (
-        <section className="card sun">
+        <section className="card accent">
           <h2>Your share for round {state.current_round + 1}</h2>
           <p className="big num">{money(me.owed_this_round)}</p>
           {autopay ? (
@@ -199,14 +226,14 @@ export function CircleScreen({ id }: { id: string }) {
           ) : (
             <FundsGate need={me.owed_this_round} />
           )}
-          <button className="btn sun full" type="button" disabled={busy || !funds || funds.balance < me.owed_this_round} onClick={pay}>
+          <button className="btn accent full" type="button" disabled={busy || !funds || funds.balance < me.owed_this_round} onClick={pay}>
             Pay {money(me.owed_this_round)}
           </button>
         </section>
       )}
 
       {steps.length > 0 && (
-        <section className="card green">
+        <section className="card dark">
           <h2>{active ? 'Ready to run' : 'Time to collect'}</h2>
           <ul className="list">
             {steps.map((s) => (
@@ -214,7 +241,7 @@ export function CircleScreen({ id }: { id: string }) {
             ))}
           </ul>
           {runner ? (
-            <button className="btn full" type="button" disabled={busy} onClick={runDue}>
+            <button className="btn light full" type="button" disabled={busy} onClick={runDue}>
               {active ? 'Run the circle' : 'Return everyone’s savings'}
             </button>
           ) : (
@@ -288,9 +315,9 @@ export function CircleScreen({ id }: { id: string }) {
 
 function MemberState({ circle, member: m }: { circle: Circle; member: Member }) {
   if (m.info.defaulted) return <span className="pill danger">Walked away</span>
-  if (circle.state.status === Status.Completed) return <span className="pill green">{m.info.claimed ? 'Savings returned' : 'Finished'}</span>
+  if (circle.state.status === Status.Completed) return <span className="pill good">{m.info.claimed ? 'Savings returned' : 'Finished'}</span>
   if (circle.state.status === Status.Forming) return <span className="pill">Joined</span>
-  return m.settled_this_round ? <span className="pill green">Paid</span> : <span className="pill sun">Not yet</span>
+  return m.settled_this_round ? <span className="pill good">Paid</span> : <span className="pill accent">Not yet</span>
 }
 
 function YourMoney({ circle, me }: { circle: Circle; me: Member }) {
@@ -373,7 +400,7 @@ function AutoPay({ circle, rules, onChange }: { circle: Circle; rules: AutopayRu
 
   return (
     <section className="card">
-      <h2>Auto-pay {rules ? <span className="pill green">On</span> : <span className="pill">Off</span>}</h2>
+      <h2>Auto-pay {rules ? <span className="pill good">On</span> : <span className="pill">Off</span>}</h2>
       {rules ? (
         <p>Turn’s Circle Agent pays your share each round, soon after the round starts.</p>
       ) : (

@@ -93,7 +93,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="status" role="status">
         {status && (
-          <div>
+          <div className={`toast ${status.kind}`}>
             {status.kind === 'busy' && <span className="spinner" aria-hidden="true" />}
             <span className="grow">{status.text}</span>
             {status.kind === 'done' && status.hash && (
@@ -102,7 +102,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
               </a>
             )}
             {status.kind === 'error' && (
-              <button className="btn quiet slim" type="button" onClick={() => setStatus(null)}>
+              <button className="btn light slim" type="button" onClick={() => setStatus(null)}>
                 Close
               </button>
             )}

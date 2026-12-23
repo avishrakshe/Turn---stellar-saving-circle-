@@ -1,4 +1,5 @@
-import { CircleCard, FundsGate, Loading } from '../components.tsx'
+import { CircleCard, CircleStories, FundsGate, Loading } from '../components.tsx'
+import { SparkIcon } from '../icons.tsx'
 import type { Signer } from '../lib/chain.ts'
 import { TOKEN, UNIT } from '../lib/config.ts'
 import { startDemo } from '../lib/demo.ts'
@@ -45,17 +46,28 @@ export function Home({ signer }: { signer: Signer }) {
   return (
     <div className="stack">
       <section className="stack tight">
-        <p className="muted">Your balance</p>
-        <h1 className="num">{funds ? money(funds.balance) : '…'}</h1>
-        {data && <p className="muted">Turn score {data.score}. It grows when you pay on time and finish circles.</p>}
+        <p className="eyebrow">Your balance</p>
+        <h1 className="big">{funds ? money(funds.balance) : '…'}</h1>
+        {data && (
+          <p className="row small muted">
+            <span className="pill dark">Turn score {data.score}</span>
+            <span className="grow">Grows when you pay on time and finish circles.</span>
+          </p>
+        )}
       </section>
+
+      {data && data.mine.length > 0 && <CircleStories circles={data.mine} me={signer.address} />}
 
       <FundsGate need={10n * UNIT} />
 
-      <section className="card green">
+      <section className="card dark">
+        <p className="row eyebrow">
+          <SparkIcon size={16} />
+          Demo
+        </p>
         <h2>See it work in 10 minutes</h2>
-        <p>Join a circle with three bots. One of them takes the pot and stops paying. Watch what happens to your money.</p>
-        <button className="btn full" type="button" disabled={busy} onClick={demo}>
+        <p className="muted">Join a circle with three bots. One of them takes the pot and stops paying. Watch what happens to your money.</p>
+        <button className="btn light full" type="button" disabled={busy} onClick={demo}>
           Start a demo circle
         </button>
       </section>
@@ -68,7 +80,7 @@ export function Home({ signer }: { signer: Signer }) {
         <h2>Your circles</h2>
         {error && <p className="note danger">{error}</p>}
         {!data && !error && <Loading text="Loading circles" />}
-        {data?.mine.map((c) => <CircleCard key={c.id} circle={c} />)}
+        {data?.mine.map((c) => <CircleCard key={c.id} circle={c} me={signer.address} />)}
         {data?.mine.length === 0 && <p className="muted">None yet. Create one, or open an invite link.</p>}
       </section>
 
@@ -76,7 +88,7 @@ export function Home({ signer }: { signer: Signer }) {
         <section className="stack">
           <h2>Open circles</h2>
           {data.open.map((c) => (
-            <CircleCard key={c.id} circle={c} />
+            <CircleCard key={c.id} circle={c} me={signer.address} />
           ))}
         </section>
       )}

@@ -250,6 +250,11 @@ by the same author. That is prior work: this repository reuses its idea, product
 logo, colours and some wording, and none of its program or app code. Everything here was written for Stellar during the
 hackathon.
 
+The web app's look (warm monochrome, capsule shapes, a floating nav) takes inspiration from Ronas IT's
+[“Glimpse” concept on Dribbble](https://dribbble.com/shots/26181216-Social-Media-Communication-Mobile-App-Design-Concept).
+No image, icon or other asset of it is used. The app's type is [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk)
+(SIL Open Font License).
+
 Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts),
 the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk),
 [smart-account-kit](https://github.com/stellar/smart-account-kit), OpenZeppelin
