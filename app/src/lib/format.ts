@@ -24,7 +24,10 @@ export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   if (s < 60) return `${s} s`
   if (s < 3_600) return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`
-  if (s < 172_800) return `${Math.round(s / 3_600)} hours`
+  if (s < 172_800) {
+    const hours = Math.round(s / 3_600)
+    return hours === 1 ? '1 hour' : `${hours} hours`
+  }
   return `${Math.round(s / 86_400)} days`
 }
 

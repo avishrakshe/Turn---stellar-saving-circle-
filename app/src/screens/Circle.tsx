@@ -331,7 +331,7 @@ function YourMoney({ circle, me }: { circle: Circle; me: Member }) {
 function AutoPay({ circle, rules, onChange }: { circle: Circle; rules: AutopayRules | null | undefined; onChange: (rules: AutopayRules | null) => Promise<void> }) {
   const { run, busy } = useTx()
   const { limit, periodLedgers } = autopayLimits(circle.config)
-  const every = duration(periodLedgers * 5)
+  const every = period(periodLedgers * 5)
   if (rules === undefined) return <Loading text="Checking auto-pay" />
 
   const turnOn = async () => {
