@@ -101,6 +101,10 @@ impl TurnFactory {
 
         // Register first: the circle's constructor already writes to reputation.
         reputation::Client::new(env, &rep_addr).register_circle(&addr);
+        // Deprecated in soroban-sdk 30 in favour of `deploy_contract`. Kept so this
+        // source still builds the exact wasm deployed on testnet (see README,
+        // "Verify the deployed contracts").
+        #[allow(deprecated)]
         deployer.deploy_v2(
             wasm,
             (
@@ -110,18 +114,19 @@ impl TurnFactory {
                 creator.clone(),
             ),
         );
-        token::TokenClient::new(env, &config.token).transfer(
-            &creator,
-            &addr,
-            &config.contribution,
-        );
+        token::TokenClient::new(env, &config.token).transfer(&creator, &addr, &config.contribution);
 
         inst.set(&DataKey::Count, &(index + 1));
         set_persistent(env, &DataKey::Circle(index), &addr);
         set_persistent(env, &DataKey::IsCircle(addr.clone()), &true);
         add_member_circle(env, &creator, &addr);
         bump_instance(env);
-        CircleCreated { circle: addr.clone(), creator, index }.publish(env);
+        CircleCreated {
+            circle: addr.clone(),
+            creator,
+            index,
+        }
+        .publish(env);
         addr
     }
 
@@ -137,7 +142,9 @@ impl TurnFactory {
     /// Wasm used for circles created from now on. Existing circles keep theirs.
     #[only_owner]
     pub fn set_circle_wasm(env: &Env, circle_wasm_hash: BytesN<32>) {
-        env.storage().instance().set(&DataKey::CircleWasm, &circle_wasm_hash);
+        env.storage()
+            .instance()
+            .set(&DataKey::CircleWasm, &circle_wasm_hash);
     }
 
     pub fn circle_wasm(env: &Env) -> BytesN<32> {
@@ -210,7 +217,9 @@ fn set_persistent<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key
 }
 
 fn bump_instance(env: &Env) {
-    env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 #[contractimpl(contracttrait)]

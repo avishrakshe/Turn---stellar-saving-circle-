@@ -123,7 +123,9 @@ impl TurnReputation {
 
     pub fn record_join(env: &Env, circle: Address, member: Address) {
         require_circle(env, &circle);
-        update(env, &member, |r| r.circles_joined = r.circles_joined.saturating_add(1));
+        update(env, &member, |r| {
+            r.circles_joined = r.circles_joined.saturating_add(1)
+        });
     }
 
     pub fn record_payment(env: &Env, circle: Address, member: Address, on_time: bool) {

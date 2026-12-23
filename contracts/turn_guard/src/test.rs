@@ -282,7 +282,10 @@ impl T {
         if let Some(sig) = quantum(&digest) {
             signers.set(self.quantum.clone(), sig);
         }
-        let payload = AuthPayload { signers, context_rule_ids };
+        let payload = AuthPayload {
+            signers,
+            context_rule_ids,
+        };
         env.set_auths(&[SorobanAuthorizationEntry {
             credentials: SorobanCredentials::Address(SorobanAddressCredentials {
                 address: (&self.account).into(),
@@ -466,7 +469,12 @@ fn guard_setup() -> G {
     env.mock_all_auths();
     let guard = TurnGuardClient::new(&env, &env.register(TurnGuard, ()));
     let (account, target) = (Address::generate(&env), Address::generate(&env));
-    G { env, guard, account, target }
+    G {
+        env,
+        guard,
+        account,
+        target,
+    }
 }
 
 impl G {
@@ -561,8 +569,7 @@ fn rejects_unsafe_installs() {
     }
     g.guard.install(&g.only_contribute(), &rule, &g.account);
     assert_eq!(
-        g.guard
-            .try_install(&g.only_contribute(), &rule, &g.account),
+        g.guard.try_install(&g.only_contribute(), &rule, &g.account),
         Err(Ok(GuardError::AlreadyInstalled.into()))
     );
 }
@@ -592,7 +599,10 @@ fn only_the_account_can_install_or_remove_its_guard() {
     g.guard.install(&g.only_contribute(), &rule, &g.account);
     g.env.set_auths(&[]);
     assert!(g.guard.try_uninstall(&rule, &g.account).is_err());
-    let other = ContextRule { id: 4, ..rule.clone() };
+    let other = ContextRule {
+        id: 4,
+        ..rule.clone()
+    };
     assert!(g
         .guard
         .try_install(&g.only_contribute(), &other, &g.account)

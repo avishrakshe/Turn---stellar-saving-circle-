@@ -123,7 +123,7 @@ impl TurnCircle {
         if factory.paused() {
             panic_with_error!(&env, CircleError::JoinsPaused);
         }
-        token(&env, &cfg).transfer(&member, &env.current_contract_address(), &cfg.contribution);
+        token(&env, &cfg).transfer(&member, env.current_contract_address(), &cfg.contribution);
         add_member(&env, &cfg, &mut st, &member);
         factory.record_membership(&env.current_contract_address(), &member);
         if st.member_count == cfg.max_members {
@@ -148,7 +148,9 @@ impl TurnCircle {
         let seat = list.first_index_of(&member).unwrap();
         list.remove(seat);
         env.storage().instance().set(&DataKey::Members, &list);
-        env.storage().persistent().remove(&DataKey::Member(member.clone()));
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Member(member.clone()));
         st.member_count -= 1;
         st.total_collateral -= refund;
         // Close the gap so join order stays 0..member_count.
@@ -180,7 +182,7 @@ impl TurnCircle {
         if amount <= 0 {
             panic_with_error!(&env, CircleError::InvalidAmount);
         }
-        token(&env, &cfg).transfer(&member, &env.current_contract_address(), &amount);
+        token(&env, &cfg).transfer(&member, env.current_contract_address(), &amount);
 
         let r = st.current_round;
         let mut rest = amount;
@@ -220,7 +222,14 @@ impl TurnCircle {
         }
         save_member(&env, &cfg, &st, &member, &m);
         save_state(&env, &cfg, &st);
-        Contributed { member, round: r, amount, round_complete, on_time }.publish(&env);
+        Contributed {
+            member,
+            round: r,
+            amount,
+            round_complete,
+            on_time,
+        }
+        .publish(&env);
     }
 
     // ------------------------------------------------------------------
@@ -299,7 +308,10 @@ impl TurnCircle {
         st.settled_count = 0;
         if r + 1 == st.member_count {
             st.status = Status::Completed;
-            Completed { reserve: st.reserve }.publish(&env);
+            Completed {
+                reserve: st.reserve,
+            }
+            .publish(&env);
         } else {
             st.current_round = r + 1;
             st.round_start = env.ledger().timestamp();
@@ -382,7 +394,13 @@ impl TurnCircle {
         save_member(&env, &cfg, &st, &member, &m);
         save_state(&env, &cfg, &st);
         reputation(&env).record_default(&env.current_contract_address(), &member);
-        Slashed { member, round: r, seized, bad_debt }.publish(&env);
+        Slashed {
+            member,
+            round: r,
+            seized,
+            bad_debt,
+        }
+        .publish(&env);
     }
 
     /// Releases whatever part of a member's holdback is no longer needed to
@@ -416,7 +434,12 @@ impl TurnCircle {
         if release > 0 {
             token(&env, &cfg).transfer(&env.current_contract_address(), &member, &release);
         }
-        HoldbackReleased { member, amount: release, debt_repaid }.publish(&env);
+        HoldbackReleased {
+            member,
+            amount: release,
+            debt_repaid,
+        }
+        .publish(&env);
         release
     }
 
@@ -456,7 +479,9 @@ impl TurnCircle {
         m.debt = 0;
         m.claimed = true;
         let tok = token(&env, &cfg);
-        let amount = amount.max(0).min(tok.balance(&env.current_contract_address()));
+        let amount = amount
+            .max(0)
+            .min(tok.balance(&env.current_contract_address()));
         save_member(&env, &cfg, &st, &member, &m);
         save_state(&env, &cfg, &st);
         if amount > 0 {
@@ -559,7 +584,11 @@ impl TurnCircle {
 // ----------------------------------------------------------------------
 
 fn validate(env: &Env, c: &Config) {
-    let min_round = if c.demo { MIN_DEMO_ROUND_SECS } else { MIN_ROUND_SECS };
+    let min_round = if c.demo {
+        MIN_DEMO_ROUND_SECS
+    } else {
+        MIN_ROUND_SECS
+    };
     let ok = c.contribution > 0
         && c.max_members >= 2
         && c.max_members <= MAX_MEMBERS
@@ -603,7 +632,11 @@ fn add_member(env: &Env, cfg: &Config, st: &mut State, member: &Address) {
     st.total_collateral += cfg.contribution;
     save_member(env, cfg, st, member, &m);
     rep.record_join(&env.current_contract_address(), member);
-    Joined { member: member.clone(), join_index: m.join_index }.publish(env);
+    Joined {
+        member: member.clone(),
+        join_index: m.join_index,
+    }
+    .publish(env);
 }
 
 /// Sorts members into payout order by Turn score (highest first, stable on
@@ -630,7 +663,10 @@ fn activate(env: &Env, st: &mut State) {
     st.status = Status::Active;
     st.current_round = 0;
     st.round_start = env.ledger().timestamp();
-    Activated { start: st.round_start }.publish(env);
+    Activated {
+        start: st.round_start,
+    }
+    .publish(env);
 }
 
 /// Settles `m`'s unpaid share of the current round (see `cover_shortfall`).
@@ -773,7 +809,9 @@ fn order(env: &Env) -> Vec<Address> {
 }
 
 fn has_member(env: &Env, member: &Address) -> bool {
-    env.storage().persistent().has(&DataKey::Member(member.clone()))
+    env.storage()
+        .persistent()
+        .has(&DataKey::Member(member.clone()))
 }
 
 fn member_of(env: &Env, member: &Address) -> Member {

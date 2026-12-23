@@ -21,7 +21,10 @@ pub struct MockFactory;
 #[contractimpl]
 impl MockFactory {
     pub fn paused(env: Env) -> bool {
-        env.storage().instance().get(&symbol_short!("p")).unwrap_or(false)
+        env.storage()
+            .instance()
+            .get(&symbol_short!("p"))
+            .unwrap_or(false)
     }
     pub fn set_paused(env: Env, p: bool) {
         env.storage().instance().set(&symbol_short!("p"), &p);
@@ -89,12 +92,24 @@ pub fn setup(n: u32, edit: impl FnOnce(&mut Config), join_all: bool) -> T {
     env.register_at(
         &circle_id,
         TurnCircle,
-        (factory_id.clone(), rep_id.clone(), cfg.clone(), members[0].clone()),
+        (
+            factory_id.clone(),
+            rep_id.clone(),
+            cfg.clone(),
+            members[0].clone(),
+        ),
     );
     // What the factory does right after deploying: move the creator's collateral.
     token.transfer(&members[0], &circle_id, &cfg.contribution);
     let circle = TurnCircleClient::new(&env, &circle_id);
-    let t = T { env, token, rep, factory, circle, members };
+    let t = T {
+        env,
+        token,
+        rep,
+        factory,
+        circle,
+        members,
+    };
     if join_all {
         for m in t.members.iter().skip(1) {
             t.circle.join(m);
@@ -112,7 +127,9 @@ impl T {
     }
     pub fn at(&self, secs_after_round_start: u64) {
         let st = self.st();
-        self.env.ledger().set_timestamp(st.round_start + secs_after_round_start);
+        self.env
+            .ledger()
+            .set_timestamp(st.round_start + secs_after_round_start);
     }
     pub fn after_deadline(&self) {
         self.at(self.cfg().round_secs + 1);
@@ -160,7 +177,11 @@ pub fn run(t: &T, behave: impl Fn(usize, u32, bool) -> Act) -> StdVec<i128> {
         let mut acts = StdVec::new();
         for (pos, a) in order.iter().enumerate() {
             let m = t.circle.member(a);
-            acts.push(if m.defaulted { Act::Skip } else { behave(pos, r, m.received) });
+            acts.push(if m.defaulted {
+                Act::Skip
+            } else {
+                behave(pos, r, m.received)
+            });
         }
         // On time: pay in two halves to exercise partial payments.
         t.at(10);
@@ -209,7 +230,10 @@ pub fn run(t: &T, behave: impl Fn(usize, u32, bool) -> Act) -> StdVec<i128> {
         if c.holdback_bps == 10_000 {
             let w = t.circle.member(&order[r as usize]);
             let owed = c.contribution * (n as i128 - 1 - r as i128);
-            assert!(w.held_back + w.collateral <= owed.max(c.contribution), "pot not delivered: {w:?}");
+            assert!(
+                w.held_back + w.collateral <= owed.max(c.contribution),
+                "pot not delivered: {w:?}"
+            );
         }
         if t.st().status == Status::Active {
             for a in order.iter() {
@@ -263,7 +287,10 @@ fn happy_path_five_members_five_rounds() {
     t.at(10);
     t.circle.contribute(&order[0], &c);
     assert_eq!(t.circle.release_holdback(&order[0]), 1_000);
-    assert_eq!(t.circle.try_release_holdback(&order[0]), Err(Ok(CircleError::NothingToRelease.into())));
+    assert_eq!(
+        t.circle.try_release_holdback(&order[0]),
+        Err(Ok(CircleError::NothingToRelease.into()))
+    );
     for a in order.iter().skip(1) {
         t.circle.contribute(a, &c);
     }
@@ -340,7 +367,13 @@ fn walk_away_default_full_cover() {
 
     // Rounds 2-5: the winner walks away.
     let walker = 0usize;
-    let rest = |pos: usize, _r: u32, _rec: bool| if pos == walker { Act::Skip } else { Act::PayOnTime };
+    let rest = |pos: usize, _r: u32, _rec: bool| {
+        if pos == walker {
+            Act::Skip
+        } else {
+            Act::PayOnTime
+        }
+    };
     // Continue the remaining rounds with the runner (it starts from round 2).
     let c = t.cfg();
     for _ in 1..5u32 {
@@ -353,9 +386,15 @@ fn walk_away_default_full_cover() {
         if !t.circle.member(&order[walker]).defaulted {
             // Payout is blocked until the walker is dealt with...
             t.after_deadline();
-            assert_eq!(t.circle.try_payout(), Err(Ok(CircleError::RoundNotSettled.into())));
+            assert_eq!(
+                t.circle.try_payout(),
+                Err(Ok(CircleError::RoundNotSettled.into()))
+            );
             // ...and they can't be slashed before grace ends.
-            assert_eq!(t.circle.try_slash(&order[walker]), Err(Ok(CircleError::GraceNotOver.into())));
+            assert_eq!(
+                t.circle.try_slash(&order[walker]),
+                Err(Ok(CircleError::GraceNotOver.into()))
+            );
             t.after_grace();
             t.circle.slash(&order[walker]);
             let w = t.circle.member(&order[walker]);
@@ -372,7 +411,10 @@ fn walk_away_default_full_cover() {
         t.circle.claim(a);
     }
     t.assert_books();
-    assert_eq!(t.circle.try_claim(&order[walker]), Err(Ok(CircleError::Defaulted.into())));
+    assert_eq!(
+        t.circle.try_claim(&order[walker]),
+        Err(Ok(CircleError::Defaulted.into()))
+    );
 
     for pos in 1..5 {
         let got = t.bal(&order[pos]);
@@ -394,10 +436,14 @@ fn walk_away_default_full_cover() {
 fn many_late_payers_never_freeze_the_circle() {
     let t = setup(6, |c| c.reserve_bps = 200, true);
     let fin = run(&t, |pos, _, received| {
-        if pos >= 3 && !received { Act::Skip } else { Act::PayOnTime }
+        if pos >= 3 && !received {
+            Act::Skip
+        } else {
+            Act::PayOnTime
+        }
     });
-    for pos in 0..3 {
-        assert!(fin[pos] >= INITIAL, "member {pos} lost money: {}", fin[pos]);
+    for (pos, balance) in fin.iter().enumerate().take(3) {
+        assert!(*balance >= INITIAL, "member {pos} lost money: {balance}");
     }
     assert_eq!(t.bal(&t.circle.address), 0);
 }
@@ -440,7 +486,11 @@ fn walk_away_with_capped_holdback_matches_worked_example() {
     let before = t.bal(&order[0]);
     t.circle.payout();
     assert_eq!(t.bal(&order[0]) - before, 30 * usdc, "receives 30 now");
-    assert_eq!(t.circle.member(&order[0]).held_back, 20 * usdc, "20 held back");
+    assert_eq!(
+        t.circle.member(&order[0]).held_back,
+        20 * usdc,
+        "20 held back"
+    );
     assert_eq!(t.circle.owed(&order[0]), 40 * usdc, "still owes 40");
 
     let fin = {
@@ -484,7 +534,13 @@ fn late_payer_before_their_turn_repays_from_own_pot() {
 
     let t = setup(5, |_| {}, true);
     let late = 4usize; // last to receive
-    let fin = run(&t, |pos, r, _| if pos == late && r < 2 { Act::Skip } else { Act::PayOnTime });
+    let fin = run(&t, |pos, r, _| {
+        if pos == late && r < 2 {
+            Act::Skip
+        } else {
+            Act::PayOnTime
+        }
+    });
     // Covered twice: owes 2 x (1_000 + 10% fee) = 2_200, taken from their pot.
     // Fees (200) land in the reserve and are split among all 5 (40 each).
     assert_eq!(fin[late], INITIAL - 200 + 40);
@@ -499,7 +555,13 @@ fn late_payer_before_their_turn_repays_from_own_pot() {
 #[test]
 fn pay_within_grace_is_late_but_free() {
     let t = setup(3, |_| {}, true);
-    let fin = run(&t, |pos, r, _| if pos == 1 && r == 0 { Act::PayInGrace } else { Act::PayOnTime });
+    let fin = run(&t, |pos, r, _| {
+        if pos == 1 && r == 0 {
+            Act::PayInGrace
+        } else {
+            Act::PayOnTime
+        }
+    });
     assert!(fin.iter().all(|b| *b == INITIAL));
     assert_eq!(t.rep.record(&t.order()[1]).late, 1);
 }
@@ -518,7 +580,10 @@ fn late_payment_after_grace_owes_fee() {
     t.circle.contribute(&o[2], &100);
     assert_eq!(t.circle.member(&o[2]).debt, 0);
     assert_eq!(t.st().reserve, 100);
-    assert_eq!(t.circle.try_contribute(&o[2], &1), Err(Ok(CircleError::AlreadySettled.into())));
+    assert_eq!(
+        t.circle.try_contribute(&o[2], &1),
+        Err(Ok(CircleError::AlreadySettled.into()))
+    );
     t.assert_books();
 }
 
@@ -530,13 +595,22 @@ fn partial_payments_accumulate_and_overpay_is_rejected() {
     t.circle.contribute(&a, &300);
     t.circle.contribute(&a, &300);
     assert_eq!(t.circle.member(&a).partial, 600);
-    assert_eq!(t.circle.try_contribute(&a, &500), Err(Ok(CircleError::Overpayment.into())));
+    assert_eq!(
+        t.circle.try_contribute(&a, &500),
+        Err(Ok(CircleError::Overpayment.into()))
+    );
     t.circle.contribute(&a, &400);
     let m = t.circle.member(&a);
     assert_eq!(m.partial, 0);
     assert_eq!(m.paid_rounds, 1);
-    assert_eq!(t.circle.try_contribute(&a, &0), Err(Ok(CircleError::InvalidAmount.into())));
-    assert_eq!(t.circle.try_contribute(&a, &-5), Err(Ok(CircleError::InvalidAmount.into())));
+    assert_eq!(
+        t.circle.try_contribute(&a, &0),
+        Err(Ok(CircleError::InvalidAmount.into()))
+    );
+    assert_eq!(
+        t.circle.try_contribute(&a, &-5),
+        Err(Ok(CircleError::InvalidAmount.into()))
+    );
     t.assert_books();
 }
 
@@ -549,17 +623,26 @@ fn payout_guards_and_permissionless() {
         t.circle.contribute(a, &1_000);
     }
     // Not before the deadline, even if everyone paid.
-    assert_eq!(t.circle.try_payout(), Err(Ok(CircleError::RoundNotOver.into())));
+    assert_eq!(
+        t.circle.try_payout(),
+        Err(Ok(CircleError::RoundNotOver.into()))
+    );
     t.after_deadline();
     // Anyone can trigger it: no auth is required.
     t.env.set_auths(&[]);
     t.circle.payout();
     assert!(t.env.auths().is_empty());
     // Not twice: round 2 has just started.
-    assert_eq!(t.circle.try_payout(), Err(Ok(CircleError::RoundNotOver.into())));
+    assert_eq!(
+        t.circle.try_payout(),
+        Err(Ok(CircleError::RoundNotOver.into()))
+    );
     t.env.mock_all_auths();
     t.after_deadline();
-    assert_eq!(t.circle.try_payout(), Err(Ok(CircleError::RoundNotSettled.into())));
+    assert_eq!(
+        t.circle.try_payout(),
+        Err(Ok(CircleError::RoundNotSettled.into()))
+    );
 }
 
 /// USDC's issuer can freeze balances, and a classic account can drop its
@@ -631,23 +714,53 @@ fn guards_on_every_exit() {
     let o = t.members.clone();
     let stranger = Address::generate(&t.env);
     // Forming: nothing can pay out or be claimed.
-    assert_eq!(t.circle.try_payout(), Err(Ok(CircleError::NotActive.into())));
-    assert_eq!(t.circle.try_claim(&o[0]), Err(Ok(CircleError::NotCompleted.into())));
-    assert_eq!(t.circle.try_release_holdback(&o[0]), Err(Ok(CircleError::NotActive.into())));
-    assert_eq!(t.circle.try_join(&o[0]), Err(Ok(CircleError::AlreadyMember.into())));
+    assert_eq!(
+        t.circle.try_payout(),
+        Err(Ok(CircleError::NotActive.into()))
+    );
+    assert_eq!(
+        t.circle.try_claim(&o[0]),
+        Err(Ok(CircleError::NotCompleted.into()))
+    );
+    assert_eq!(
+        t.circle.try_release_holdback(&o[0]),
+        Err(Ok(CircleError::NotActive.into()))
+    );
+    assert_eq!(
+        t.circle.try_join(&o[0]),
+        Err(Ok(CircleError::AlreadyMember.into()))
+    );
     t.circle.join(&o[1]);
     t.circle.join(&o[2]);
-    assert_eq!(t.circle.try_join(&stranger), Err(Ok(CircleError::NotForming.into())));
+    assert_eq!(
+        t.circle.try_join(&stranger),
+        Err(Ok(CircleError::NotForming.into()))
+    );
 
     let o = t.order();
     t.at(10);
     // Strangers can't pay in or be covered; nobody who hasn't received can be slashed.
-    assert_eq!(t.circle.try_contribute(&stranger, &1_000), Err(Ok(CircleError::NotMember.into())));
-    assert_eq!(t.circle.try_cover_shortfall(&o[1]), Err(Ok(CircleError::RoundNotOver.into())));
+    assert_eq!(
+        t.circle.try_contribute(&stranger, &1_000),
+        Err(Ok(CircleError::NotMember.into()))
+    );
+    assert_eq!(
+        t.circle.try_cover_shortfall(&o[1]),
+        Err(Ok(CircleError::RoundNotOver.into()))
+    );
     t.after_grace();
-    assert_eq!(t.circle.try_slash(&o[1]), Err(Ok(CircleError::NotSlashable.into())));
-    assert_eq!(t.circle.try_release_holdback(&o[1]), Err(Ok(CircleError::NothingToRelease.into())));
-    assert_eq!(t.circle.try_claim(&o[1]), Err(Ok(CircleError::NotCompleted.into())));
+    assert_eq!(
+        t.circle.try_slash(&o[1]),
+        Err(Ok(CircleError::NotSlashable.into()))
+    );
+    assert_eq!(
+        t.circle.try_release_holdback(&o[1]),
+        Err(Ok(CircleError::NothingToRelease.into()))
+    );
+    assert_eq!(
+        t.circle.try_claim(&o[1]),
+        Err(Ok(CircleError::NotCompleted.into()))
+    );
     t.assert_books();
 }
 
@@ -656,7 +769,10 @@ fn leaving_before_the_start_refunds_and_reopens_the_seat() {
     let t = setup(3, |_| {}, false);
     let (a, b, c) = (&t.members[0], &t.members[1], &t.members[2]);
     t.circle.join(b);
-    assert_eq!(t.circle.try_leave(c), Err(Ok(CircleError::NotMember.into())));
+    assert_eq!(
+        t.circle.try_leave(c),
+        Err(Ok(CircleError::NotMember.into()))
+    );
 
     // A paused factory stops joins, never a refund.
     t.factory.set_paused(&true);
@@ -670,7 +786,10 @@ fn leaving_before_the_start_refunds_and_reopens_the_seat() {
     assert_eq!(t.st().member_count, 1);
     t.assert_books();
     // Not twice.
-    assert_eq!(t.circle.try_leave(a), Err(Ok(CircleError::NotMember.into())));
+    assert_eq!(
+        t.circle.try_leave(a),
+        Err(Ok(CircleError::NotMember.into()))
+    );
 
     // The seat is open again and the circle runs normally.
     t.factory.set_paused(&false);
@@ -678,7 +797,10 @@ fn leaving_before_the_start_refunds_and_reopens_the_seat() {
     assert_eq!(t.circle.member(a).join_index, 1);
     t.circle.join(c);
     assert_eq!(t.st().status, Status::Active);
-    assert_eq!(t.circle.try_leave(a), Err(Ok(CircleError::NotForming.into())));
+    assert_eq!(
+        t.circle.try_leave(a),
+        Err(Ok(CircleError::NotForming.into()))
+    );
     let fin = run(&t, everyone_pays);
     assert!(fin.iter().all(|b| *b == INITIAL));
 }
@@ -698,7 +820,10 @@ fn member_actions_need_the_members_signature() {
 fn joins_stop_when_paused_but_money_still_moves() {
     let t = setup(3, |_| {}, false);
     t.factory.set_paused(&true);
-    assert_eq!(t.circle.try_join(&t.members[1]), Err(Ok(CircleError::JoinsPaused.into())));
+    assert_eq!(
+        t.circle.try_join(&t.members[1]),
+        Err(Ok(CircleError::JoinsPaused.into()))
+    );
     t.factory.set_paused(&false);
     t.circle.join(&t.members[1]);
     t.circle.join(&t.members[2]);
@@ -736,7 +861,12 @@ fn invalid_configs_are_rejected() {
         let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             env.register(
                 TurnCircle,
-                (Address::generate(&env), Address::generate(&env), cfg.clone(), Address::generate(&env)),
+                (
+                    Address::generate(&env),
+                    Address::generate(&env),
+                    cfg.clone(),
+                    Address::generate(&env),
+                ),
             )
         }));
         assert!(res.is_err(), "config should be rejected: {cfg:?}");
@@ -792,7 +922,9 @@ fn long_circle_storage_outlives_its_rounds() {
         let c = t.cfg();
         for _ in 0..12 {
             // Jump a full round of ledgers each time.
-            t.env.ledger().with_mut(|l| l.sequence_number += ledgers_per_round);
+            t.env
+                .ledger()
+                .with_mut(|l| l.sequence_number += ledgers_per_round);
             t.at(10);
             for a in &o {
                 t.circle.contribute(a, &c.contribution);
@@ -800,13 +932,18 @@ fn long_circle_storage_outlives_its_rounds() {
             let (inst, mem) = t.env.as_contract(&t.circle.address, || {
                 (
                     t.env.storage().instance().get_ttl(),
-                    t.env.storage().persistent().get_ttl(&DataKey::Member(o[0].clone())),
+                    t.env
+                        .storage()
+                        .persistent()
+                        .get_ttl(&DataKey::Member(o[0].clone())),
                 )
             });
             // Always at least the rest of the circle (or the network max).
             let st = t.st();
-            let left = (12 - st.current_round) as u32 * ledgers_per_round;
-            let max = t.env.as_contract(&t.circle.address, || t.env.storage().max_ttl());
+            let left = (12 - st.current_round) * ledgers_per_round;
+            let max = t
+                .env
+                .as_contract(&t.circle.address, || t.env.storage().max_ttl());
             assert!(inst >= left.min(max) - 1, "instance ttl {inst} < {left}");
             assert!(mem >= left.min(max) - 1, "member ttl {mem} < {left}");
             t.after_deadline();
@@ -891,9 +1028,9 @@ mod props {
             // Any number of members may skip before their turn, walk away
             // after it, or both.
             let behave = |pos: usize, r: u32, received: bool| {
-                if received && walkers[pos] {
-                    Act::Skip
-                } else if !received && skippers[pos] & (1 << (r % 3)) != 0 {
+                let walks_away = received && walkers[pos];
+                let skips_before_turn = !received && skippers[pos] & (1 << (r % 3)) != 0;
+                if walks_away || skips_before_turn {
                     Act::Skip
                 } else if graceful[pos] & (1 << (r % 3)) != 0 {
                     Act::PayInGrace

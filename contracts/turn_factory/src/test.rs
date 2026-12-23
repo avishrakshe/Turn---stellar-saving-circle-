@@ -31,7 +31,13 @@ fn setup() -> T {
     let factory_id = env.register(TurnFactory, (owner.clone(), rep_id.clone(), circle_hash));
     rep.set_factory(&factory_id);
     let factory = TurnFactoryClient::new(&env, &factory_id);
-    T { env, owner, token, factory, rep }
+    T {
+        env,
+        owner,
+        token,
+        factory,
+        rep,
+    }
 }
 
 fn cfg(t: &T, n: u32) -> CircleConfig {
@@ -141,7 +147,10 @@ fn pause_stops_new_circles_and_joins_only() {
 fn only_owner_can_pause() {
     let t = setup();
     let stranger = Address::generate(&t.env);
-    assert_eq!(t.factory.try_pause(&stranger), Err(Ok(FactoryError::NotOwner.into())));
+    assert_eq!(
+        t.factory.try_pause(&stranger),
+        Err(Ok(FactoryError::NotOwner.into()))
+    );
 }
 
 #[test]
@@ -174,7 +183,11 @@ fn largest_circle_fits_the_network_limits() {
         let r = t.env.cost_estimate().resources();
         std::println!(
             "{what}: instructions={} mem={} write_entries={} write_bytes={} events={}",
-            r.instructions, r.mem_bytes, r.write_entries, r.write_bytes, r.contract_events_size_bytes
+            r.instructions,
+            r.mem_bytes,
+            r.write_entries,
+            r.write_bytes,
+            r.contract_events_size_bytes
         );
     };
     let mut config = cfg(&t, 20);

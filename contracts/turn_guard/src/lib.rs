@@ -125,7 +125,9 @@ impl Policy for TurnGuard {
         match (&context_rule.context_type, &context) {
             (
                 ContextRuleType::CallContract(target),
-                Context::Contract(ContractContext { contract, fn_name, .. }),
+                Context::Contract(ContractContext {
+                    contract, fn_name, ..
+                }),
             ) if contract == target && functions.contains(fn_name) => {}
             _ => panic_with_error!(e, GuardError::FunctionNotAllowed),
         }

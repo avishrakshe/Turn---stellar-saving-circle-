@@ -81,8 +81,14 @@ fn register_requires_factory_auth() {
 
 #[test]
 fn score_is_clamped() {
-    let bad = Record { defaults: 10, ..Default::default() };
+    let bad = Record {
+        defaults: 10,
+        ..Default::default()
+    };
     assert_eq!(score_of(&bad), 0);
-    let great = Record { circles_completed: 100, ..Default::default() };
+    let great = Record {
+        circles_completed: 100,
+        ..Default::default()
+    };
     assert_eq!(score_of(&great), MAX_SCORE);
 }
