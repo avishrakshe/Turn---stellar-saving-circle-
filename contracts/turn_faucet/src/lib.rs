@@ -94,10 +94,7 @@ mod test {
         let (a, b) = (Address::generate(&env), Address::generate(&env));
 
         assert_eq!(faucet.claim(&a), 500);
-        assert_eq!(
-            faucet.try_claim(&a),
-            Err(Ok(FaucetError::TooSoon.into()))
-        );
+        assert_eq!(faucet.try_claim(&a), Err(Ok(FaucetError::TooSoon.into())));
         faucet.claim(&b);
         env.ledger().set_timestamp(1_000_000 + COOLDOWN_SECS);
         faucet.claim(&a);
@@ -108,10 +105,24 @@ mod test {
     fn only_the_receiver_can_claim() {
         let env = Env::default();
         let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
-        let faucet = TurnFaucetClient::new(
-            &env,
-            &env.register(TurnFaucet, (sac.address(), 500i128)),
-        );
+        let faucet =
+            TurnFaucetClient::new(&env, &env.register(TurnFaucet, (sac.address(), 500i128)));
         assert!(faucet.try_claim(&Address::generate(&env)).is_err());
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #2)")]
+    fn refuses_a_zero_amount() {
+        let env = Env::default();
+        let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+        env.register(TurnFaucet, (sac.address(), 0i128));
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #2)")]
+    fn refuses_a_negative_amount() {
+        let env = Env::default();
+        let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+        env.register(TurnFaucet, (sac.address(), -1i128));
     }
 }
