@@ -4,6 +4,9 @@ import { StrKey } from '@stellar/stellar-sdk'
 import { call, read } from './chain.ts'
 import type { Signer } from './chain.ts'
 import { FACTORY, REPUTATION, TOKEN } from './config.ts'
+import { RESERVE_BPS } from './split.ts'
+
+export { potSplit, RESERVE_BPS } from './split.ts'
 
 export const Status = { Forming: 0, Active: 1, Completed: 2 } as const
 
@@ -62,7 +65,6 @@ export interface Circle {
   members: Member[]
 }
 
-const BPS = 10_000n
 /** The ledger clock runs a few seconds behind ours. */
 const CLOCK_MARGIN = 6
 
@@ -107,9 +109,6 @@ export interface NewCircle {
   roundSecs: number
 }
 
-/** The share of each pot that goes to the reserve until the circle ends. */
-export const RESERVE_BPS = 200
-
 export async function createCircle(signer: Signer, c: NewCircle) {
   const demo = c.roundSecs < 86_400
   const config: Config = {
@@ -135,18 +134,6 @@ export const join = (signer: Signer, circle: string) => call<void>(signer, circl
 export const leave = (signer: Signer, circle: string) => call<bigint>(signer, circle, 'leave', { member: signer.address })
 export const contribute = (signer: Signer, circle: string, amount: bigint) =>
   call<void>(signer, circle, 'contribute', { member: signer.address, amount })
-
-/** What the winner of a round gets, if they have no debt to the reserve. */
-export function potSplit(c: Pick<Config, 'contribution' | 'holdback_bps' | 'reserve_bps'>, members: number, round: number) {
-  const pot = c.contribution * BigInt(members)
-  const reserveCut = (pot * BigInt(c.reserve_bps)) / BPS
-  const cap = (pot * BigInt(c.holdback_bps)) / BPS
-  const stillOwed = c.contribution * BigInt(members - 1 - round)
-  let heldBack = stillOwed > c.contribution ? stillOwed - c.contribution : 0n
-  if (heldBack > cap) heldBack = cap
-  if (heldBack > pot - reserveCut) heldBack = pot - reserveCut
-  return { pot, reserveCut, heldBack, now: pot - reserveCut - heldBack }
-}
 
 export const deadlineOf = (c: Circle) => Number(c.state.round_start + c.config.round_secs)
 

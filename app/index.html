@@ -34,6 +34,7 @@
       <nav aria-label="Sections">
         <a href="#how">How it works</a>
         <a href="#safe">Why it’s safe</a>
+        <a href="#quantum">Quantum-safe</a>
         <a href="#download">Download</a>
       </nav>
       <a class="btn dark compact" href="/app/">Open the app</a>
@@ -186,6 +187,59 @@
         </div>
       </section>
 
+      <section id="calc" class="calc" aria-labelledby="calc-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">Try your own circle</p>
+          <h2 id="calc-title" class="reveal">See where every share goes</h2>
+          <p class="section-sub reveal">Pick a circle and your turn. The numbers come from the same code the app uses to predict the contract.</p>
+        </div>
+        <div class="calc-grid">
+          <form class="calc-controls reveal" aria-label="Your circle">
+            <fieldset>
+              <legend>People in the circle</legend>
+              <div class="seg-pick" id="pick-members">
+                <label><input type="radio" name="members" value="3" /><span>3</span></label>
+                <label><input type="radio" name="members" value="4" /><span>4</span></label>
+                <label><input type="radio" name="members" value="5" checked /><span>5</span></label>
+                <label><input type="radio" name="members" value="6" /><span>6</span></label>
+                <label><input type="radio" name="members" value="8" /><span>8</span></label>
+                <label><input type="radio" name="members" value="10" /><span>10</span></label>
+                <label><input type="radio" name="members" value="12" /><span>12</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Everyone pays each round</legend>
+              <div class="seg-pick" id="pick-amount">
+                <label><input type="radio" name="amount" value="10" checked /><span>10</span></label>
+                <label><input type="radio" name="amount" value="50" /><span>50</span></label>
+                <label><input type="radio" name="amount" value="100" /><span>100</span></label>
+              </div>
+            </fieldset>
+            <div class="range">
+              <label for="turn">You take the pot in round <output id="turn-out" for="turn">1</output></label>
+              <input id="turn" type="range" min="1" max="5" value="1" />
+            </div>
+          </form>
+
+          <div class="calc-out reveal">
+            <div class="seat-strip" id="seat-strip" aria-hidden="true"></div>
+            <div class="pot-bar" aria-hidden="true">
+              <span class="pb now" id="bar-now"></span>
+              <span class="pb held" id="bar-held"></span>
+              <span class="pb reserve" id="bar-reserve"></span>
+            </div>
+            <dl class="calc-facts" aria-live="polite">
+              <div><dt>The pot</dt><dd id="f-pot">50 TUSD</dd></div>
+              <div class="k-now"><dt>Paid to you that round</dt><dd id="f-now">19 TUSD</dd></div>
+              <div class="k-held"><dt>Held back until the end</dt><dd id="f-held">30 TUSD</dd></div>
+              <div class="k-reserve"><dt>To the shared reserve</dt><dd id="f-reserve">1 TUSD</dd></div>
+            </dl>
+            <p class="calc-safe" id="f-safe">If you walked away after your turn, 40 TUSD stays locked: exactly what you still owe.</p>
+            <p class="calc-note">You lock one share when you join, and get it back at the end, with what was held back and your part of the reserve.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="built" aria-labelledby="new-title">
         <div class="section-head">
           <p class="eyebrow reveal">Built on Stellar</p>
@@ -225,6 +279,7 @@
               <span class="glyph" aria-hidden="true">05</span>
               <h3>Ready for quantum-safe keys</h3>
               <p>Turn never checks signatures itself, so accounts can protect big moves with a post-quantum ML-DSA key.</p>
+              <a class="tile-link" href="#quantum">How it works <span aria-hidden="true">→</span></a>
             </div>
           </li>
           <li class="wide">
@@ -235,6 +290,82 @@
             </div>
           </li>
         </ul>
+      </section>
+
+      <section id="quantum" class="quantum" aria-labelledby="quantum-title">
+        <div class="q-inner">
+          <div class="lattice" aria-hidden="true"></div>
+          <div class="q-head">
+            <p class="eyebrow reveal">Quantum-safe keys</p>
+            <h2 id="quantum-title" class="reveal">Two keys, two jobs. A stolen one isn’t enough.</h2>
+            <p class="q-lead reveal">
+              Your passkey pays your share every round. Anything bigger also needs a second key, made with ML-DSA: a signature that quantum computers are not
+              known to break.
+            </p>
+            <p class="q-tag reveal"><span class="pill outline">Proven in contract tests · coming to the app</span></p>
+          </div>
+
+          <ol class="q-points">
+            <li class="reveal">
+              <span class="q-num">1</span>
+              <h3>Today’s keys could be forged one day</h3>
+              <p>Passkeys and classic Stellar keys use elliptic-curve signatures. A large enough quantum computer could forge them.</p>
+            </li>
+            <li class="reveal">
+              <span class="q-num">2</span>
+              <h3>Stellar can now check ML-DSA</h3>
+              <p>Since Protocol 30, contracts on Stellar can verify ML-DSA, the post-quantum signature standard (FIPS 204), built on lattices.</p>
+            </li>
+            <li class="reveal">
+              <span class="q-num">3</span>
+              <h3>Turn never checks a signature</h3>
+              <p>Its contracts only ask your account to approve. Your account decides which keys must sign, so an ML-DSA key works with no change to Turn.</p>
+            </li>
+          </ol>
+
+          <div class="q-lab">
+            <div class="thief reveal">
+              <h3>Someone stole your passkey. What can they do?</h3>
+              <div class="tries" role="group" aria-label="What the thief tries">
+                <button type="button" data-try="pay" aria-pressed="true">Pay your share</button>
+                <button type="button" data-try="send" aria-pressed="false">Send your money to themselves</button>
+                <button type="button" data-try="leave" aria-pressed="false">Leave or claim a circle</button>
+                <button type="button" data-try="keys" aria-pressed="false">Change your keys</button>
+              </div>
+              <div class="verdict" data-verdict="allowed" aria-live="polite">
+                <span class="v-badge" id="v-badge">Allowed</span>
+                <p id="v-text">Only into your own circle, up to the spending limit. That is the passkey’s everyday job, and the thief gains nothing from it.</p>
+                <p class="v-keys">
+                  <span class="key on">Passkey</span>
+                  <span class="key" id="v-mldsa">ML-DSA key: not needed</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="sizes reveal">
+              <h3>Why the new key does the rare jobs</h3>
+              <div class="size">
+                <span>Passkey signature</span>
+                <span class="size-bar" style="--v: 64" aria-hidden="true"><i></i></span>
+                <b>64 bytes</b>
+              </div>
+              <div class="size">
+                <span>ML-DSA-65 public key</span>
+                <span class="size-bar" style="--v: 1952" aria-hidden="true"><i></i></span>
+                <b>1,952 bytes</b>
+              </div>
+              <div class="size">
+                <span>ML-DSA-65 signature</span>
+                <span class="size-bar" style="--v: 3309" aria-hidden="true"><i></i></span>
+                <b>3,309 bytes</b>
+              </div>
+              <p>
+                A post-quantum signature is about 50 times bigger, and costs more to check on chain. So the small passkey does the everyday paying, and the ML-DSA
+                key guards the moves that matter.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="download" class="download" aria-labelledby="download-title">
@@ -262,19 +393,37 @@
         </div>
       </section>
 
-      <section class="status-section" aria-labelledby="status-title">
-        <h2 id="status-title" class="reveal">Honest status</h2>
-        <ul class="status">
-          <li class="reveal"><span class="pill caramel">Testnet only</span><p>Turn runs on Stellar’s test network with a worthless test token, TUSD. It is not USDC.</p></li>
-          <li class="reveal"><span class="pill rust">Not audited</span><p>Don’t use the code with real money.</p></li>
-          <li class="reveal">
-            <span class="pill sage">Working today</span>
-            <p>
-              Circles from start to finish, the walk-away demo, passkey accounts with free fees, and auto-pay.
-              <a href="https://github.com/avishrakshe/Turn---stellar-saving-circle-#status">Full status</a>
-            </p>
-          </li>
-        </ul>
+      <section id="faq" class="faq" aria-labelledby="faq-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">Questions</p>
+          <h2 id="faq-title" class="reveal">Straight answers</h2>
+        </div>
+        <div class="faq-list">
+          <details class="reveal" name="faq">
+            <summary>Is this real money?</summary>
+            <p>No. Turn runs on Stellar’s test network with TUSD, a worthless test token that the app gives you for free. It is not USDC, and the code is not audited.</p>
+          </details>
+          <details class="reveal" name="faq">
+            <summary>Do I need crypto or a wallet?</summary>
+            <p>No. You sign up with your fingerprint, face or phone PIN, which creates a smart account on Stellar for you. Turn pays the network fees, so you never need XLM.</p>
+          </details>
+          <details class="reveal" name="faq">
+            <summary>What if someone takes the pot and disappears?</summary>
+            <p>Part of their pot stays locked: exactly what they still owe. If they stop paying, anyone can trigger the contract, and what they left behind pays their share. The members who keep paying get their full pot.</p>
+          </details>
+          <details class="reveal" name="faq">
+            <summary>Can Turn take the money?</summary>
+            <p>No. Each circle is a contract with no admin and no upgrade. Nobody, including Turn, can withdraw a circle’s money or pause it. The money only moves by the circle’s rules.</p>
+          </details>
+          <details class="reveal" name="faq">
+            <summary>What can auto-pay do with my account?</summary>
+            <p>Only pay your share to one circle: at most one share per half round, and only until that circle ends. Your own account enforces those limits, not Turn.</p>
+          </details>
+          <details class="reveal" name="faq">
+            <summary>Can I change my mind after joining?</summary>
+            <p>Yes, until the circle fills. You can leave and get back everything you locked. Once every seat is taken, the order of turns is fixed and the rounds begin.</p>
+          </details>
+        </div>
       </section>
     </main>
 
@@ -289,6 +438,7 @@
           · <a href="/app/">Open the app</a>
         </p>
       </div>
+      <p class="foot-note">Stellar testnet only. Test tokens, no real money. Not audited.</p>
       <p class="monument" aria-hidden="true">Turn</p>
     </footer>
     <script type="module" src="/src/site/site.ts"></script>

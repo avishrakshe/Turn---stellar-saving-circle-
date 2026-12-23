@@ -5,6 +5,7 @@ import '@fontsource-variable/hanken-grotesk/wght.css'
 import '@fontsource-variable/geist-mono/wght.css'
 import './site.css'
 import { animate, inView, scroll, stagger } from 'motion'
+import { potSplit, RESERVE_BPS } from '../lib/split.ts'
 
 const root = document.documentElement
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -30,6 +31,93 @@ for (const step of steps) {
     },
     { margin: '-45% 0px -45% 0px' },
   )
+}
+
+// The calculator: how a pot is split in the round you take it. The same
+// potSplit as the app, with the settings the app creates circles with.
+const UNIT = 10_000_000n
+const amountText = (units: bigint) => `${(Number(units) / Number(UNIT)).toLocaleString('en', { maximumFractionDigits: 2 })} TUSD`
+const calc = document.querySelector<HTMLFormElement>('.calc-controls')
+const turnInput = document.querySelector<HTMLInputElement>('#turn')
+
+function updateCalc() {
+  if (!calc || !turnInput) return
+  const data = new FormData(calc)
+  const members = Number(data.get('members'))
+  const contribution = BigInt(Number(data.get('amount'))) * UNIT
+  turnInput.max = String(members)
+  const turn = Math.min(Number(turnInput.value), members)
+  turnInput.value = String(turn)
+  const out = one('#turn-out')
+  if (out) out.textContent = String(turn)
+
+  const split = potSplit({ contribution, holdback_bps: 10_000, reserve_bps: RESERVE_BPS }, members, turn - 1)
+  const owed = contribution * BigInt(members - turn)
+  const locked = contribution + split.heldBack
+  const set = (id: string, text: string) => {
+    const element = one(id)
+    if (element) element.textContent = text
+  }
+  set('#f-pot', amountText(split.pot))
+  set('#f-now', amountText(split.now))
+  set('#f-held', amountText(split.heldBack))
+  set('#f-reserve', amountText(split.reserveCut))
+  set(
+    '#f-safe',
+    owed === 0n
+      ? 'You take the last pot, so you owe nothing more. What you locked comes back when the circle ends.'
+      : `If you walked away after your turn, ${amountText(locked)} stays locked: ${locked === owed ? 'exactly' : 'at least'} the ${amountText(owed)} you still owe.`,
+  )
+  for (const [id, value] of [
+    ['#bar-now', split.now],
+    ['#bar-held', split.heldBack],
+    ['#bar-reserve', split.reserveCut],
+  ] as const) {
+    one(id)?.style.setProperty('--v', String(Number(value) / Number(UNIT)))
+  }
+  const strip = one('#seat-strip')
+  if (strip) {
+    strip.replaceChildren(
+      ...Array.from({ length: members }, (_, i) => {
+        const seat = document.createElement('i')
+        seat.textContent = i + 1 === turn ? 'You' : String(i + 1)
+        seat.className = i + 1 === turn ? 'you' : i + 1 < turn ? 'before' : ''
+        return seat
+      }),
+    )
+  }
+}
+calc?.addEventListener('input', updateCalc)
+calc?.addEventListener('submit', (event) => event.preventDefault())
+updateCalc()
+
+// The stolen-passkey tester: what an account with Turn's guard allows when only
+// the passkey signs. These are the cases contracts/turn_guard's tests check.
+const verdicts = {
+  pay: {
+    allowed: true,
+    text: 'Only into your own circle, up to the spending limit. That is the passkey’s everyday job, and the thief gains nothing from it.',
+  },
+  send: { allowed: false, text: 'The guard lets the passkey pay only your circle. A payment to anyone else also needs your ML-DSA key.' },
+  leave: { allowed: false, text: 'Joining, leaving and claiming need both keys, so the thief can’t move your place or your savings.' },
+  keys: { allowed: false, text: 'Changing the account’s keys or rules needs both keys, so the thief can’t lock you out.' },
+}
+const tries = all('.tries button')
+const verdict = one('.verdict')
+for (const button of tries) {
+  button.addEventListener('click', () => {
+    const choice = verdicts[button.dataset.try as keyof typeof verdicts]
+    if (!choice || !verdict) return
+    for (const other of tries) other.setAttribute('aria-pressed', String(other === button))
+    verdict.dataset.verdict = choice.allowed ? 'allowed' : 'blocked'
+    const badge = one('#v-badge')
+    const text = one('#v-text')
+    const mldsa = one('#v-mldsa')
+    if (badge) badge.textContent = choice.allowed ? 'Allowed' : 'Blocked'
+    if (text) text.textContent = choice.text
+    if (mldsa) mldsa.textContent = choice.allowed ? 'ML-DSA key: not needed' : 'ML-DSA key: needed'
+    if (root.classList.contains('motion')) animate(verdict, { scale: [0.97, 1] }, { duration: 0.35, ease })
+  })
 }
 
 // The inline script in index.html adds "motion" only when motion is welcome.
@@ -115,6 +203,17 @@ if (root.classList.contains('motion')) {
     },
     { amount: 0.5 },
   )
+
+  // The lattice behind the quantum-safe section turns as it scrolls by, and the
+  // key sizes grow to scale when they come into view.
+  const quantum = one('.quantum')
+  const lattice = one('.lattice')
+  if (quantum && lattice) {
+    scroll((progress: number) => lattice.style.setProperty('--q', progress.toFixed(3)), { target: quantum, offset: ['start end', 'end start'] })
+  }
+  inView('.sizes', (sizes) => void animate(all('.size-bar i', sizes), { scaleX: [0, 1] }, { duration: 1, delay: stagger(0.2), ease }), {
+    amount: 0.5,
+  })
 
   inView('.monument', (word) => void animate(word, { opacity: [0, 1], y: ['30%', '0%'] }, { duration: 1.1, ease }), { amount: 0.2 })
 
