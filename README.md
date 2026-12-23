@@ -61,23 +61,44 @@ To build and test the contracts, see [AGENTS.md](AGENTS.md).
 | Reputation | [`CDQ7O2ZRCYUVTQESSNJMOCQICH3VKIPGC4BOP7XIRBD45RYKKS6USDLN`](https://stellar.expert/explorer/testnet/contract/CDQ7O2ZRCYUVTQESSNJMOCQICH3VKIPGC4BOP7XIRBD45RYKKS6USDLN) |
 | Account guard | [`CA6XKYDOMNC5OX75HUTCIT2GPOMZMCXQGER545UDD2BEODLPRDWQ6MQU`](https://stellar.expert/explorer/testnet/contract/CA6XKYDOMNC5OX75HUTCIT2GPOMZMCXQGER545UDD2BEODLPRDWQ6MQU) |
 | Test-token faucet | [`CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP`](https://stellar.expert/explorer/testnet/contract/CDFUWQCIMJSX25UAB2OHYEYUP7ANPETT3DEXZXFY6YFLXCY2R6U2QWGP) |
-| Circle from the demo below | [`CAHZAIKKNOXWHOGBNIQLKL3CENGH6T7R6SLENNWXKISNHUBJXPFEAVNO`](https://stellar.expert/explorer/testnet/contract/CAHZAIKKNOXWHOGBNIQLKL3CENGH6T7R6SLENNWXKISNHUBJXPFEAVNO) |
+| Circle from the demo below | [`CBEJSWV7335QK3XRFYKGWOHHTZWISBFRWLUKIK547UMB46GG2T4NINE3`](https://stellar.expert/explorer/testnet/contract/CBEJSWV7335QK3XRFYKGWOHHTZWISBFRWLUKIK547UMB46GG2T4NINE3) |
 
-One full demo run, finished 20 Dec 2026, 14:29 UTC:
+One full demo run (`npm run demo`), finished 23 Dec 2026, 04:38 UTC:
 
 | Step | Transaction |
 |---|---|
-| Create the circle | [`2b1b9f8de05e…`](https://stellar.expert/explorer/testnet/tx/2b1b9f8de05e88f1fb3724224b98817d8ad630319a7160769cdf4218f37dd8d0) |
-| A member joins | [`ad280f148c52…`](https://stellar.expert/explorer/testnet/tx/ad280f148c52329c237559c6350b536228213fb3f6c1fdc12764e4cf9f5211e0) |
-| A member pays | [`d2bbe3435723…`](https://stellar.expert/explorer/testnet/tx/d2bbe3435723eebbea358f49749ffa1c651199b6d21ccb6573c51acec1407dc4) |
-| First payout, with part held back | [`2d41e88a99f3…`](https://stellar.expert/explorer/testnet/tx/2d41e88a99f36e537445692c21f3685a56b9a6cd37e835184a3d92313dff3627) |
-| The first winner stops paying and is slashed | [`ab42f99e2f1f…`](https://stellar.expert/explorer/testnet/tx/ab42f99e2f1f2c5a6d6e57b38b06b0e606238e6dfe384a9dcdc3c62e54d16372) |
-| Last payout | [`118b510a1ecc…`](https://stellar.expert/explorer/testnet/tx/118b510a1ecccbc1b6dd8e844a23e876c82a2628234be401fbd445faad836cc4) |
-| A member claims what is left | [`299f7f5d02e8…`](https://stellar.expert/explorer/testnet/tx/299f7f5d02e892909f5ea11acddc73b9e59e1f7f4c578558bc1bb3bc962fc4ab) |
+| Create the circle | [`d3b90ee55574…`](https://stellar.expert/explorer/testnet/tx/d3b90ee555747cf1af38e05d74a09a6756fa617c85c46d74a3314deb26912d53) |
+| A member joins | [`6cfd3864a338…`](https://stellar.expert/explorer/testnet/tx/6cfd3864a338c693f82150e6a076aaf97d44a7147f946691c7f40b1022e4c9ae) |
+| A member pays | [`d1d155c042c0…`](https://stellar.expert/explorer/testnet/tx/d1d155c042c09947d4105fd759dddfa09cd12e50faae36c12e540663e3948bf5) |
+| First payout, with part held back | [`db30e61cf2e3…`](https://stellar.expert/explorer/testnet/tx/db30e61cf2e3b3e66770ade67376a8a8fb64da8e0b1a80759c01faadb565866e) |
+| The first winner stops paying and is slashed | [`284c3c1eb502…`](https://stellar.expert/explorer/testnet/tx/284c3c1eb502ba8d9c2342c3ff3d0ae67d7d02712a9414cbbdb731891076fa31) |
+| Last payout | [`c95e2df79824…`](https://stellar.expert/explorer/testnet/tx/c95e2df798240e3e4ccc575864cd94f2cedc77b6d3d3bf66fd73b534808ce052) |
+| A member claims what is left | [`02b004e9285f…`](https://stellar.expert/explorer/testnet/tx/02b004e9285f5a08a3b21596173b02196b20727eea124854705d6447e127fc74) |
 
 Result: the member who walked away lost 0.80 TUSD, each member who kept paying gained 0.27,
 and the circle ended with a balance of 0. All transactions are in
-[deployments/demo-latest.json](deployments/demo-latest.json).
+[deployments/demo-latest.json](deployments/demo-latest.json). The same result came out of the
+first run on 20 Dec 2026.
+
+### Verify the deployed contracts
+
+The contracts on testnet are built from this repository, byte for byte. CI checks this on
+every push. Check it yourself with the tools in [AGENTS.md](AGENTS.md):
+
+```sh
+stellar contract build --package turn-circle   # and the other four, in the order in AGENTS.md
+sha256sum target/wasm32v1-none/release/*.wasm
+stellar contract fetch --id CBSKPIVPZQQQ34OSGRPQQVLMQC3LJOF7SAHSOMNOZUMNELGQMMC3IIQS --network testnet -o factory.wasm
+sha256sum factory.wasm
+```
+
+| Contract | SHA-256 of the wasm (built here = deployed) |
+|---|---|
+| turn_circle (every circle; `circleWasmHash`) | `0fbb0d229bfdb6acbb10251e3c51899189b6f06b6b11316339144ac2a510fcfc` |
+| turn_factory | `0eb928c762e5ddd68b67ce13415d3e7a6c1f701f66ee5d2bbc079789f4ffc68b` |
+| turn_reputation | `14deebb82f166e0c0ed4b17dd32f946267ce00f2bebca5c496aec47cad34e95b` |
+| turn_guard | `e565742937ab63e9b622e6bdaf811912e97aab5a7ef37c377b0023716fdf6775` |
+| turn_faucet | `6ad6d0ae09f254a51a03518e1a72419365cb6a65862b8cd4db82173c82cf3c81` |
 
 ### Passkey account on testnet
 
