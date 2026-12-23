@@ -21,8 +21,11 @@ jobs:
 
       - name: Install Rust
         run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32v1-none --no-self-update
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32v1-none --component rustfmt,clippy --no-self-update
           rustup default "$RUST_TOOLCHAIN"
+
+      - name: Check formatting
+        run: cargo fmt --all --check
 
       - name: Install Stellar CLI (official release, checksum verified)
         run: |
@@ -50,8 +53,31 @@ jobs:
           stellar contract build --package turn-guard
           stellar contract build --package turn-faucet
 
+      - name: Lint contracts
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
       - name: Test contracts
         run: cargo test --workspace --locked --no-fail-fast
+
+      # The source in this commit must build the exact wasm that runs on testnet.
+      - name: Compare with the contracts deployed on testnet
+        run: |
+          set -euo pipefail
+          rpc=(--rpc-url https://soroban-testnet.stellar.org --network-passphrase "Test SDF Network ; September 2015")
+          out=target/wasm32v1-none/release
+          check() { # name, built wasm, fetched wasm
+            built=$(sha256sum "$2" | cut -d' ' -f1); live=$(sha256sum "$3" | cut -d' ' -f1)
+            echo "$1: built $built, on testnet $live"
+            [ "$built" = "$live" ]
+          }
+          mkdir -p "$RUNNER_TEMP/live"
+          for pair in factory:turn_factory reputation:turn_reputation guard:turn_guard faucet:turn_faucet; do
+            key=${pair%%:*}; wasm=${pair#*:}
+            stellar contract fetch --id "$(jq -r ".$key" deployments/testnet.json)" "${rpc[@]}" -o "$RUNNER_TEMP/live/$wasm.wasm"
+            check "$wasm" "$out/$wasm.wasm" "$RUNNER_TEMP/live/$wasm.wasm"
+          done
+          stellar contract fetch --wasm-hash "$(jq -r .circleWasmHash deployments/testnet.json)" "${rpc[@]}" -o "$RUNNER_TEMP/live/turn_circle.wasm"
+          check turn_circle "$out/turn_circle.wasm" "$RUNNER_TEMP/live/turn_circle.wasm"
 
   scripts:
     runs-on: ubuntu-latest
@@ -86,3 +112,18 @@ jobs:
       - run: npm ci --prefix api --no-audit --no-fund
       - run: npm ci --prefix app --no-audit --no-fund
       - run: npm run build --prefix app
+      # The app's predictions against the contract's maths and the relay's rule names.
+      - run: npm test --prefix app
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Unsigned: the signing key never enters the repository or CI.
+      - name: Build the Android app
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
