@@ -1,7 +1,7 @@
 // Testnet only, on purpose: the network can't be changed, so this app can never
 // touch real funds.
 import { Asset, Networks } from '@stellar/stellar-sdk'
-import deployment from '../../../deployments/testnet.json'
+import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org'
 export const PASSPHRASE = Networks.TESTNET

@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "node --test --experimental-strip-types src/lib/rules.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
