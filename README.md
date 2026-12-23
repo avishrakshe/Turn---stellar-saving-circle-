@@ -256,7 +256,8 @@ No image, icon or other asset of it is used. The app's type is [Hanken Grotesk](
 (SIL Open Font License). The home page uses the same look; its scroll effects use
 [Motion](https://motion.dev) (MIT), and its 3D is plain CSS. It follows common patterns of
 Framer-built sites (scroll-linked 3D hero, sticky step-by-step section, word-by-word text
-reveal, bento grid) without using any Framer template or asset.
+reveal, bento grid) without using any Framer template or asset. Logos, icons and colours
+are in the [brand kit](brand/README.md).
 
 Built with [OpenZeppelin Contracts for Stellar](https://github.com/OpenZeppelin/stellar-contracts),
 the [Stellar JavaScript SDK](https://github.com/stellar/js-stellar-sdk),
