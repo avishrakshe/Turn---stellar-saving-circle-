@@ -15,7 +15,9 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Turn: save together, take turns. A savings circle on Stellar." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://turn-stellar.vercel.app/og.png" />    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <meta name="twitter:image" content="https://turn-stellar.vercel.app/og.png" />
+    <link rel="canonical" href="https://turn-stellar.vercel.app/" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Turn: save together, take turns</title>
@@ -61,7 +63,7 @@
           </p>
           <div class="actions rise">
             <a class="btn dark" href="/app/">Open the app <span class="arrow" aria-hidden="true">→</span></a>
-            <a class="btn ghost" href="#download">Download for Android</a>
+            <a class="btn ghost" href="#demo">Watch the demo</a>
           </div>
           <p class="note rise">Testnet only: no real money, nothing to lose. Sign up with your fingerprint, face or phone PIN.</p>
         </div>
@@ -95,6 +97,18 @@
           <span>stokvel <em>South Africa</em></span><span>paluwagan <em>Philippines</em></span><span>arisan <em>Indonesia</em></span><span>equb <em>Ethiopia</em></span>
         </div>
       </div>
+
+      <section id="demo" class="film" aria-labelledby="demo-title">
+        <div class="section-head">
+          <p class="eyebrow reveal">Demo video</p>
+          <h2 id="demo-title" class="reveal">See the whole idea in 66 seconds</h2>
+        </div>
+        <video class="reveal" controls playsinline preload="none" width="1920" height="1080" poster="/demo/poster.jpg" aria-describedby="demo-note">
+          <source src="/demo/turn-demo.mp4" type="video/mp4" />
+          <a href="/demo/turn-demo.mp4">Download the video</a>
+        </video>
+        <p id="demo-note" class="film-note">Music, no speech: everything is said on screen. The app screens come from a real circle on testnet.</p>
+      </section>
 
       <section class="problem" aria-labelledby="problem">
         <p class="eyebrow reveal">The problem</p>
@@ -264,14 +278,14 @@
             <div class="tile caramel">
               <span class="glyph" aria-hidden="true">02</span>
               <h3>Nobody holds the money</h3>
-              <p>Each circle is a contract with no admin and no upgrade. Not even Turn can withdraw a circle’s money or pause it.</p>
+              <p>Each circle is a contract with no admin and no upgrade. Not even Turn can withdraw a circle’s money or stop a running one.</p>
             </div>
           </li>
           <li>
             <div class="tile sage">
               <span class="glyph" aria-hidden="true">03</span>
               <h3>Auto-pay that can only pay your circle</h3>
-              <p>Your own account, not Turn, sets the limits: one share per round, only to your circle, and only until it ends.</p>
+              <p>Your own account, not Turn, sets the limits: a capped amount, only to your circle, and only until it ends.</p>
             </div>
           </li>
           <li>
@@ -420,11 +434,11 @@
           </details>
           <details class="reveal" name="faq">
             <summary>Can Turn take the money?</summary>
-            <p>No. Each circle is a contract with no admin and no upgrade. Nobody, including Turn, can withdraw a circle’s money or pause it. The money only moves by the circle’s rules.</p>
+            <p>No. Each circle is a contract with no admin and no upgrade. Nobody, including Turn, can withdraw a circle’s money. Turn can pause new circles and new joins, but never a running circle, a refund or a payout.</p>
           </details>
           <details class="reveal" name="faq">
             <summary>What can auto-pay do with my account?</summary>
-            <p>Only pay your share to one circle: at most one share per half round, and only until that circle ends. Your own account enforces those limits, not Turn.</p>
+            <p>Only pay your share to one circle: at most one share plus the late fee in any half round, and only until that circle ends. Your own account enforces those limits, not Turn.</p>
           </details>
           <details class="reveal" name="faq">
             <summary>Can I change my mind after joining?</summary>

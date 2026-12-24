@@ -226,18 +226,6 @@ h3 {
   white-space: nowrap;
 }
 
-.pill.caramel {
-  background: var(--caramel);
-}
-
-.pill.rust {
-  background: var(--rust);
-}
-
-.pill.sage {
-  background: var(--sage);
-}
-
 section {
   position: relative;
   max-width: var(--width);
@@ -645,6 +633,27 @@ h1 .mask {
   to {
     transform: translateX(-50%);
   }
+}
+
+/* ---------- Demo video ---------- */
+
+.film {
+  padding-bottom: 0;
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--espresso);
+}
+
+.film-note {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 /* ---------- Problem ---------- */
