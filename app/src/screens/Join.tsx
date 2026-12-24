@@ -1,11 +1,10 @@
-import { BackLink, Connect, Facts, FundsGate, Loading } from '../components.tsx'
-import { TOKEN } from '../lib/config.ts'
+import { BackLink, Connect, Facts, FundsGate, Loading, Unavailable } from '../components.tsx'
 import { botNumber, loadDemo } from '../lib/demo.ts'
 import { money, period, short } from '../lib/format.ts'
 import { useCircle, useLoad } from '../lib/hooks.ts'
 import { go } from '../lib/router.ts'
 import { useTx } from '../lib/tx.tsx'
-import { join, recordOf, Status } from '../lib/turn.ts'
+import { join, recordOf, refuseTerms, Status } from '../lib/turn.ts'
 import type { TurnRecord } from '../lib/turn.ts'
 import { useWallet } from '../lib/wallet.tsx'
 
@@ -22,7 +21,7 @@ export function Join({ id }: { id: string }) {
   const addresses = circle?.members.map((m) => m.address) ?? []
   const { data: records } = useLoad(addresses.join() || undefined, () => Promise.all(addresses.map(recordOf)))
 
-  if (!circle) return error ? <p className="note danger">{error}</p> : <Loading text="Checking this invite" />
+  if (!circle) return error ? <Unavailable text={error} /> : <Loading text="Checking this invite" />
 
   const { config: c, state } = circle
   const demo = loadDemo(id)
@@ -38,7 +37,7 @@ export function Join({ id }: { id: string }) {
     )
   }
 
-  const usesTestToken = c.token === TOKEN
+  const refusal = refuseTerms(c)
   const total = c.contribution * BigInt(c.max_members)
 
   const submit = async () => {
@@ -81,7 +80,9 @@ export function Join({ id }: { id: string }) {
             ['For', `${c.max_members} rounds, ${money(total)} in all`],
             ['You lock when joining', money(c.contribution)],
             ['You receive the pot', 'Once'],
+            ['Reserve, shared out at the end', `${c.reserve_bps / 100}% of each pot`],
             ['Grace if you’re late', period(Number(c.grace_secs))],
+            ['Late fee', `${c.late_fee_bps / 100}% of a share`],
           ]}
         />
         <p className="small muted">
@@ -95,7 +96,7 @@ export function Join({ id }: { id: string }) {
           This circle only holds back up to {c.holdback_bps / 100}% of a pot. If someone walks away early, you could lose money.
         </p>
       )}
-      {!usesTestToken && <p className="note danger">This circle uses a token this app doesn’t know, so you can’t join it here.</p>}
+      {refusal && <p className="note danger">{refusal}</p>}
 
       <section className="card">
         <h2>Who’s in</h2>
@@ -116,8 +117,8 @@ export function Join({ id }: { id: string }) {
 
       {signer ? (
         <>
-          {usesTestToken && <FundsGate need={c.contribution} />}
-          <button className="btn full" type="button" disabled={busy || !usesTestToken || !funds || funds.balance < c.contribution} onClick={submit}>
+          {!refusal && <FundsGate need={c.contribution} />}
+          <button className="btn full" type="button" disabled={busy || !!refusal || !funds || funds.balance < c.contribution} onClick={submit}>
             Review and join
           </button>
         </>

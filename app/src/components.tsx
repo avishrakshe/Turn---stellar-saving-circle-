@@ -108,6 +108,25 @@ export function Loading({ text }: { text: string }) {
   )
 }
 
+/** A page that could not load: what went wrong, and a way on. */
+export function Unavailable({ text }: { text: string }) {
+  return (
+    <div className="stack">
+      <p className="note danger" role="alert">
+        {text}
+      </p>
+      <div className="stack tight">
+        <button className="btn full" type="button" onClick={() => window.location.reload()}>
+          Try again
+        </button>
+        <a className="btn quiet full" href="#/">
+          Go to your circles
+        </a>
+      </div>
+    </div>
+  )
+}
+
 /** Connect choices for someone who isn't signed in yet. */
 export function Connect() {
   const { createPasskey, openPasskey, connectWallet, useTestAccount } = useWallet()
@@ -133,7 +152,11 @@ export function Connect() {
         I already have a passkey
       </button>
       {working && <Loading text="Follow the steps on your device. A new account takes a few seconds." />}
-      {problem && <p className="note danger">{problem}</p>}
+      {problem && (
+        <p className="note danger" role="alert">
+          {problem}
+        </p>
+      )}
       <p className="small muted">
         A passkey is your fingerprint, face or device PIN. No app to install, no seed phrase and no fees. Testnet only: no real
         money, ever.

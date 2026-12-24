@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BackLink, Connect, Facts, FundsGate, initials, Invite, Loading, Monogram, Ring } from '../components.tsx'
+import { BackLink, Connect, Facts, FundsGate, initials, Invite, Loading, Monogram, Ring, Unavailable } from '../components.tsx'
 import { autopayLimits, requestAutopay } from '../lib/autopay.ts'
 import type { AutopayRules } from '../lib/autopay.ts'
 import { explain } from '../lib/chain.ts'
@@ -99,7 +99,7 @@ export function CircleScreen({ id }: { id: string }) {
       })
   }, [demo, circle, refresh])
 
-  if (!circle) return error ? <p className="note danger">{error}</p> : <Loading text="Loading the circle" />
+  if (!circle) return error ? <Unavailable text={error} /> : <Loading text="Loading the circle" />
 
   const { config: c, state } = circle
   const active = state.status === Status.Active

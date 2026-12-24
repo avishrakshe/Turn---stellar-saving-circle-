@@ -65,6 +65,22 @@ export interface Circle {
   members: Member[]
 }
 
+/**
+ * The longest round this app will join. The contract sets no upper limit, and once
+ * a circle is full nobody can leave, so a creator could lock everyone's deposit
+ * for years. Turn's own circles use a month at most.
+ */
+export const MAX_ROUND_SECS = 92 * 86_400
+
+/** Why this app won't join a circle, or null if its terms are fine. */
+export function refuseTerms(c: Pick<Config, 'token' | 'round_secs'>): string | null {
+  if (c.token !== TOKEN) return 'This circle uses a token this app doesn’t know, so you can’t join it here.'
+  if (c.round_secs > BigInt(MAX_ROUND_SECS)) {
+    return 'Each round of this circle lasts more than three months, and nobody can leave once it is full. To protect your money, you can’t join it here.'
+  }
+  return null
+}
+
 /** The ledger clock runs a few seconds behind ours. */
 const CLOCK_MARGIN = 6
 

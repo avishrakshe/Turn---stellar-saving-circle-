@@ -1,7 +1,7 @@
 // Everything that talks to Stellar: free reads, signed contract calls and the
 // few classic operations a new account needs.
 import { contract, Keypair, Operation, rpc, TransactionBuilder } from '@stellar/stellar-sdk'
-import { FAUCET, PASSPHRASE, RPC_URL, TOKEN, TOKEN_ASSET } from './config.ts'
+import { FACTORY, FAUCET, PASSPHRASE, RPC_URL, TOKEN, TOKEN_ASSET } from './config.ts'
 
 export interface Signer {
   address: string
@@ -156,6 +156,14 @@ const CIRCLE_ERRORS: Record<number, string> = {
   19: 'There is nothing to release yet.',
 }
 
+/** The factory numbers its errors separately, and 2 means something else in a circle. */
+const FACTORY_ERRORS: Record<number, string> = {
+  2: 'This account is already in 50 circles, the most Turn allows.',
+}
+
+/** OpenZeppelin's Pausable: only new circles and joins can be paused. */
+const PAUSED = '1000'
+
 /** Turns a wallet, network or contract error into something a person can act on. */
 export function explain(error: unknown): string {
   const text = error instanceof Error ? error.message : typeof error === 'object' ? JSON.stringify(error) : String(error)
@@ -165,6 +173,8 @@ export function explain(error: unknown): string {
   if (/failed to fetch|network ?error|load failed/i.test(text)) return 'Can’t reach Stellar testnet. Check your connection and try again.'
   const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1]
   if (code && text.includes(FAUCET) && code === '1') return 'This account already got test funds in the last hour.'
+  if (code === PAUSED) return 'New circles are paused right now. Circles that are running are not affected.'
+  if (code && text.includes(FACTORY) && FACTORY_ERRORS[Number(code)]) return FACTORY_ERRORS[Number(code)]
   if (code && CIRCLE_ERRORS[Number(code)]) return CIRCLE_ERRORS[Number(code)]
   return text.split('\n')[0].slice(0, 200) || 'Something went wrong. Try again.'
 }

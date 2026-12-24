@@ -5,9 +5,10 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { autopayRuleNames as relayRuleNames } from '../../../api/relay.ts'
 import { autopayLimits, autopayRuleNames } from './autopay.ts'
-import { UNIT } from './config.ts'
+import { explain } from './chain.ts'
+import { FACTORY, TOKEN, UNIT } from './config.ts'
 import { duration, money, parseAmount, period } from './format.ts'
-import { dueSteps, potSplit, Status } from './turn.ts'
+import { dueSteps, MAX_ROUND_SECS, potSplit, refuseTerms, Status } from './turn.ts'
 import type { Circle, Member } from './turn.ts'
 
 const CIRCLE = 'CA5XSAMIGZ3C3SYS64TTYBL76NLNEZDSYCQ7CJMWZTLEZAB7J6SXBUZH'
@@ -92,6 +93,29 @@ describe('auto-pay limits', () => {
   test('rule names match what the relay looks for', () => {
     assert.deepEqual(autopayRuleNames(CIRCLE), relayRuleNames(CIRCLE))
     assert.deepEqual(autopayRuleNames(CIRCLE), { circle: 'autopay:CA5XSAMIGZ3C', token: 'autocap:CA5XSAMIGZ3C' })
+  })
+})
+
+describe('circles this app refuses to join', () => {
+  test('its own circles are fine, up to monthly rounds', () => {
+    assert.equal(refuseTerms({ token: TOKEN, round_secs: 120n }), null)
+    assert.equal(refuseTerms({ token: TOKEN, round_secs: 2_592_000n }), null)
+  })
+
+  test('an unknown token, or rounds long enough to trap a deposit', () => {
+    assert.match(refuseTerms({ token: CIRCLE, round_secs: 120n }) ?? '', /token/)
+    assert.match(refuseTerms({ token: TOKEN, round_secs: BigInt(MAX_ROUND_SECS) + 1n }) ?? '', /three months/)
+  })
+})
+
+describe('contract errors', () => {
+  test('code 2 means different things in a circle and in the factory', () => {
+    assert.match(explain(new Error('HostError: Error(Contract, #2)')), /already started/)
+    assert.match(explain(new Error(`HostError: Error(Contract, #2) ${FACTORY}`)), /50 circles/)
+  })
+
+  test('a paused factory is named', () => {
+    assert.match(explain(new Error('HostError: Error(Contract, #1000)')), /paused/)
   })
 })
 

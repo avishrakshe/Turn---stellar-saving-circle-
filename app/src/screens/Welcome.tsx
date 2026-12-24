@@ -94,10 +94,6 @@ export function Welcome() {
         </li>
       </ul>
       <Connect />
-      <p className="row small muted">
-        <span className="pill">Testnet</span>
-        Test tokens only. No real money.
-      </p>
     </div>
   )
 }
