@@ -7,14 +7,11 @@
 secret*
 !**/secrets.example*
 .stellar/
-identity/
-recovery-kit*.json
 
 # Rust / Soroban
 target/
 **/test_snapshots/
 *.wasm
-!app/public/**/*.wasm
 !contracts/turn_guard/fixtures/*.wasm
 
 # Node
@@ -25,9 +22,6 @@ build/
 *.log
 npm-debug.log*
 
-# Generated contract clients are built from wasm by the build
-app/packages/*/dist/
-
 # Editors / OS
 .vscode/
 .idea/
@@ -36,3 +30,7 @@ Thumbs.db
 
 # Vercel
 .vercel
+
+# Rendered video. The published copy is in app/public/demo
+video/*.mp4
+video/shots/
