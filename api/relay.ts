@@ -10,6 +10,7 @@
 //    enforced on chain by turn_guard and a spending limit: call `contribute` on
 //    that circle, and send the token only to that circle, at most one share per
 //    period. Even if this key leaked, it could do nothing else.
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { Address, contract, Networks, Operation, rpc, xdr } from '@stellar/stellar-sdk'
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from 'smart-account-kit'
 import deployment from '../deployments/testnet.json' with { type: 'json' }
@@ -387,10 +388,16 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
+/** Compares secrets in constant time, so the answer's timing says nothing about them. */
+const sameSecret = (a: string, b: string) => {
+  const digest = (text: string) => createHash('sha256').update(text).digest()
+  return timingSafeEqual(digest(a), digest(b))
+}
+
 /** The scheduled auto-pay run. Vercel sends CRON_SECRET with it. */
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!secret || !sameSecret(request.headers.get('authorization') ?? '', `Bearer ${secret}`)) {
     return Response.json({ success: false, error: 'Not allowed.' }, { status: 401 })
   }
   try {
