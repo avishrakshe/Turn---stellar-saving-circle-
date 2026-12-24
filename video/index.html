@@ -1,0 +1,766 @@
+<!doctype html>
+<!--
+  Turn's demo video as one deterministic page: render(t) draws the frame at t
+  seconds, so every frame is exact at any frame rate. render.mjs captures it.
+  Open it in a browser through a local server to preview: space plays, arrows step.
+  The music is 120 BPM, so a beat is 0.5 s and scenes change on bar lines (2 s).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Turn: demo video</title>
+    <style>
+      @font-face {
+        font-family: Hanken;
+        src: url('../app/node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: GeistMono;
+        src: url('../app/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+      :root {
+        --paper: #e8e6e6;
+        --cream: #f5f2ef;
+        --ink: #2f221a;
+        --muted: #6b5e56;
+        --espresso: #2f221a;
+        --caramel: #946251;
+        --blush: #d29f89;
+        --sage: #4b6a55;
+        --rust: #9a3b26;
+        --slate: #5f7385;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #2f221a;
+        font-family: Hanken, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        visibility: hidden;
+        color: var(--ink);
+      }
+      .dark {
+        color: var(--cream);
+      }
+      .abs {
+        position: absolute;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+      }
+
+      /* A line of text that rises out of its own edge (data-in, data-out). */
+      .l {
+        display: block;
+        overflow: hidden;
+        padding: 0.04em 0.06em 0.16em;
+        margin: 0 -0.06em -0.12em;
+        white-space: nowrap;
+      }
+      .l > span {
+        display: inline-block;
+        will-change: transform;
+      }
+      .copy {
+        position: absolute;
+        left: 140px;
+        font-size: 128px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.045em;
+      }
+      .copy.center {
+        left: 0;
+        width: 1920px;
+        text-align: center;
+      }
+      .sub {
+        font-size: 44px;
+        font-weight: 550;
+        letter-spacing: -0.015em;
+        line-height: 1.25;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--blush);
+      }
+      .tag::before {
+        content: '';
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .word {
+        position: absolute;
+        left: 0;
+        width: 1920px;
+        text-align: center;
+        font-weight: 850;
+        letter-spacing: -0.06em;
+        line-height: 1;
+        color: #fff;
+        white-space: nowrap;
+      }
+      .word i {
+        display: inline-block;
+        font-style: normal;
+      }
+
+      .phone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 424px;
+        height: 885px;
+        padding: 14px;
+        border-radius: 70px;
+        background: #1a110c;
+        box-shadow:
+          inset 0 0 0 2px rgb(255 255 255 / 0.16),
+          0 70px 110px -30px rgb(10 5 2 / 0.6);
+      }
+      .screen {
+        position: relative;
+        width: 396px;
+        height: 857px;
+        overflow: hidden;
+        border-radius: 57px;
+        background: var(--paper);
+      }
+      .screen img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 396px;
+      }
+      .tap {
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        margin: -46px;
+        border-radius: 50%;
+        background: rgb(210 159 137 / 0.55);
+        border: 3px solid #fff;
+      }
+      .chip {
+        position: absolute;
+        padding: 20px 40px 22px;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 40px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+
+      .c5 {
+        position: static;
+      }
+
+      .seg {
+        position: absolute;
+        height: 250px;
+        padding: 30px 34px;
+        border-radius: 44px;
+        color: #fff;
+        font-size: 34px;
+        font-weight: 650;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .seg b {
+        display: block;
+        font-size: 112px;
+        font-weight: 850;
+        line-height: 1;
+        letter-spacing: -0.05em;
+        margin-bottom: 18px;
+      }
+      .rule {
+        position: absolute;
+        left: 140px;
+        display: flex;
+        align-items: center;
+        gap: 34px;
+        font-size: 54px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #fff;
+        white-space: nowrap;
+      }
+      .rule .mark {
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+      }
+      .stat {
+        position: absolute;
+        top: 400px;
+        width: 520px;
+        height: 400px;
+        padding: 40px 44px;
+        border-radius: 52px;
+        color: #fff;
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+      }
+      .stat b {
+        display: block;
+        margin-bottom: 22px;
+        font-size: 190px;
+        font-weight: 850;
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+        font-variant-numeric: tabular-nums;
+      }
+      #hashes {
+        position: absolute;
+        left: 0;
+        bottom: 70px;
+        display: flex;
+        gap: 56px;
+        font: 500 30px GeistMono, monospace;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      #hashes b {
+        color: var(--ink);
+        font-family: Hanken;
+        font-weight: 750;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 0-6 The names -->
+    <section class="scene dark" id="s1">
+      <div class="abs" id="bg1" style="inset: 0"></div>
+      <svg id="wheel" viewBox="0 0 1920 1080"></svg>
+      <div class="word" data-w="chama" style="top: 250px; font-size: 470px"></div>
+      <div class="word" data-w="tanda" style="top: 250px; font-size: 470px"></div>
+      <div class="word" data-w="committee" style="top: 310px; font-size: 350px"></div>
+      <div class="word" data-w="susu" style="top: 240px; font-size: 490px"></div>
+      <div class="word" id="country" style="top: 770px; font-size: 72px; font-weight: 650; letter-spacing: -0.02em"></div>
+      <div class="copy center" style="top: 330px; font-size: 190px">
+        <div class="l" data-in="4.05"><span>One idea.</span></div>
+      </div>
+      <div class="copy center" style="top: 560px; font-size: 104px; color: var(--blush)">
+        <div class="l" data-in="4.5"><span>Hundreds of millions of savers.</span></div>
+      </div>
+    </section>
+
+    <!-- 6-18 The circle, and how it breaks -->
+    <section class="scene" id="s2" style="background: var(--paper)">
+      <div class="abs" id="bg2" style="inset: 0; background: #21160f"></div>
+      <svg id="ring" viewBox="0 0 1920 1080"></svg>
+      <div class="copy" style="top: 385px; font-size: 146px"><div class="l" data-in="6.3" data-out="7.85"><span>Everyone</span></div><div class="l" data-in="6.38" data-out="7.85"><span>pays in.</span></div></div>
+      <div class="copy" style="top: 385px; font-size: 146px"><div class="l" data-in="8" data-out="9.85"><span>One takes</span></div><div class="l" data-in="8.08" data-out="9.85"><span>the pot.</span></div></div>
+      <div class="copy" style="top: 385px; font-size: 146px"><div class="l" data-in="10" data-out="11.85"><span>Next round,</span></div><div class="l" data-in="10.08" data-out="11.85"><span>next person.</span></div></div>
+      <div class="copy" style="top: 385px; font-size: 146px"><div class="l" data-in="12" data-out="13.35"><span>Until someone</span></div><div class="l" data-in="12.08" data-out="13.35"><span>takes the pot</span></div></div>
+      <div class="copy" style="top: 440px; font-size: 150px; color: #e08a72"><div class="l" data-in="13.55" data-out="14.9"><span>and vanishes.</span></div></div>
+      <div class="copy" style="top: 385px; font-size: 146px; color: var(--cream)"><div class="l" data-in="15" data-out="16.7"><span>Every circle</span></div><div class="l" data-in="15.08" data-out="16.7"><span>runs on trust.</span></div></div>
+    </section>
+
+    <!-- 18-22 Turn -->
+    <section class="scene" id="s4" style="background: var(--caramel)">
+      <div class="abs" id="bg4" style="inset: 0; background: var(--paper)"></div>
+      <svg id="logo" viewBox="0 0 1920 1080"></svg>
+      <div class="abs" style="left: 850px; top: 268px; font-size: 400px; font-weight: 750; letter-spacing: -0.055em; line-height: 1"><div class="l" data-in="19"><span>Turn</span></div></div>
+      <div class="copy center" style="top: 745px; font-size: 76px; font-weight: 700; letter-spacing: -0.03em"><div class="l" data-in="20"><span>Save together, take turns.</span></div></div>
+      <div class="copy center" style="top: 850px; font-size: 46px; font-weight: 550; letter-spacing: -0.015em; color: var(--muted)"><div class="l" data-in="20.5"><span>A savings circle on Stellar, held by a contract, not a person.</span></div></div>
+    </section>
+
+    <!-- 22-30 Sign up -->
+    <section class="scene dark" id="s5" style="background: var(--espresso)">
+      <div class="abs glow"></div>
+      <div class="copy" style="top: 300px"><div class="l" data-in="22.25" data-out="25.85"><span>Sign up with</span></div><div class="l" data-in="22.33" data-out="25.85"><span>a fingerprint.</span></div></div>
+      <div class="abs" style="left: 140px; top: 620px; display: flex; gap: 20px">
+        <span class="chip c5" style="background: var(--caramel)">No wallet</span>
+        <span class="chip c5" style="background: var(--slate)">No seed phrase</span>
+        <span class="chip c5" style="background: var(--sage)">No fees</span>
+      </div>
+      <div class="copy" style="top: 300px"><div class="l" data-in="26" data-out="29.8"><span>A real account</span></div><div class="l" data-in="26.08" data-out="29.8"><span>on Stellar.</span></div></div>
+      <div class="copy sub" style="top: 620px; color: var(--blush)"><div class="l" data-in="26.5" data-out="29.8"><span>A smart account your passkey controls.</span></div><div class="l" data-in="28" data-out="29.8"><span>Test money in one tap.</span></div></div>
+      <div class="phone" id="p5"><div class="screen"><img src="screens/welcome.webp" /><img src="screens/new.webp" /><img src="screens/funded.webp" /><div class="tap"></div></div></div>
+      <div class="abs live" style="left: 140px; bottom: 90px"><span class="tag">Real app, live on testnet</span></div>
+    </section>
+
+    <!-- 30-36 Join, pay, take your turn -->
+    <section class="scene" id="s6" style="background: var(--paper)">
+      <div class="copy step6" style="left: 170px; top: 70px; font-size: 108px"><div class="l" data-in="30.2"><span>Join.</span></div></div>
+      <div class="copy step6" style="left: 748px; top: 70px; font-size: 108px"><div class="l" data-in="32"><span>Pay.</span></div></div>
+      <div class="copy step6" style="left: 1310px; top: 70px; font-size: 108px"><div class="l" data-in="34"><span>Take the pot.</span></div></div>
+      <div class="phone p6"><div class="screen"><img src="screens/invite.webp" /><div class="tap"></div></div></div>
+      <div class="phone p6"><div class="screen"><img src="screens/due.webp" /><img src="screens/paid.webp" /><div class="tap"></div></div></div>
+      <div class="phone p6"><div class="screen"><img src="screens/mypot.webp" /></div></div>
+    </section>
+
+    <!-- 36-46 Someone walks away -->
+    <section class="scene dark" id="s7" style="background: var(--espresso)">
+      <div class="copy center" style="top: 340px; font-size: 170px"><div class="l" data-in="36.15" data-out="37.6"><span>So what if</span></div><div class="l" data-in="36.25" data-out="37.6"><span>someone walks?</span></div></div>
+      <div class="copy" style="left: 180px; top: 130px; font-size: 64px; font-weight: 750; letter-spacing: -0.03em"><div class="l" data-in="37.8" data-out="40.75"><span>Five people pay 10 each. The first winner:</span></div></div>
+      <div class="seg" style="left: 180px; width: 252px; background: var(--sage)"><b>10</b>Deposit</div>
+      <div class="seg" style="left: 444px; width: 768px; background: var(--caramel)"><b>30</b>Held back from their pot</div>
+      <div class="seg" style="left: 1224px; width: 508px; background: rgb(255 255 255 / 0.14)"><b>20</b>Paid to them now</div>
+      <div class="abs" id="brace" style="left: 180px; top: 560px; width: 1032px; height: 34px; border: 5px solid var(--blush); border-top: 0; border-radius: 0 0 30px 30px"></div>
+      <div class="copy" style="left: 180px; top: 670px; font-size: 180px"><div class="l" data-in="39.6" data-out="40.75"><span>40 locked</span></div></div>
+      <div class="copy" style="left: 945px; top: 670px; font-size: 180px; color: var(--blush)"><div class="l" data-in="40" data-out="40.75"><span>= 40 owed</span></div></div>
+      <div class="copy" style="top: 260px"><div class="l" data-in="41" data-out="43.85"><span>They walk.</span></div></div>
+      <div class="copy" style="top: 420px; color: var(--blush)"><div class="l" data-in="42" data-out="43.85"><span>Their own money</span></div><div class="l" data-in="42.08" data-out="43.85"><span>pays their share.</span></div></div>
+      <div class="copy" style="top: 340px; font-size: 150px"><div class="l" data-in="44" data-out="46.6"><span>Everyone else</span></div><div class="l" data-in="44.08" data-out="46.6"><span>still gets</span></div><div class="l" data-in="44.16" data-out="46.6"><span>their pot.</span></div></div>
+      <div class="phone" id="p7"><div class="screen"><img src="screens/walked.webp" /><img src="screens/done.webp" /></div></div>
+      <span class="chip" id="gone" style="background: var(--rust); font-size: 48px">Walked away</span>
+      <span class="chip" id="back" style="background: var(--sage); font-size: 48px">Savings returned</span>
+    </section>
+
+    <!-- 46-52 Auto-pay -->
+    <section class="scene dark" id="s8" style="background: var(--sage)">
+      <div class="copy" style="top: 120px"><div class="l" data-in="46.2"><span>Auto-pay,</span></div><div class="l" data-in="46.28"><span>on a leash.</span></div></div>
+      <div class="rule" style="top: 440px"><span class="mark" style="background: #fff"></span>Pay your share</div>
+      <div class="rule" style="top: 550px"><span class="mark" style="background: var(--rust)"></span>Leave or claim for you</div>
+      <div class="rule" style="top: 660px"><span class="mark" style="background: var(--rust)"></span>Send your money elsewhere</div>
+      <div class="rule" style="top: 770px"><span class="mark" style="background: var(--rust)"></span>Go over the cap</div>
+      <div class="copy sub" style="top: 925px; font-weight: 700"><div class="l" data-in="50"><span>Your own account enforces it, on chain.</span></div></div>
+      <div class="phone" id="p8"><div class="screen"><img src="screens/autopay.webp" /></div></div>
+    </section>
+
+    <!-- 52-58 Proof -->
+    <section class="scene" id="s9" style="background: var(--paper)">
+      <div class="copy" style="top: 130px; font-size: 170px"><div class="l" data-in="52.2"><span>Don’t trust us. Check.</span></div></div>
+      <div class="stat" style="left: 140px; background: var(--espresso)"><b>0</b>admins who can touch a circle’s money</div>
+      <div class="stat" style="left: 700px; background: var(--caramel)"><b data-n="57">57</b>contract tests, all passing</div>
+      <div class="stat" style="left: 1260px; background: var(--sage)"><b data-n="5">5</b>contracts on testnet that match the source, byte for byte</div>
+      <div id="hashes"></div>
+    </section>
+
+    <!-- 58-66 Your turn -->
+    <section class="scene dark" id="s10" style="background: var(--caramel)">
+      <div class="abs" id="bg10" style="inset: 0; background: var(--espresso)"></div>
+      <svg id="end" viewBox="0 0 1920 1080"></svg>
+      <div class="copy center" style="top: 370px; font-size: 330px; letter-spacing: -0.06em"><div class="l" data-in="58.1" data-out="59.9"><span>Your turn.</span></div></div>
+      <div class="abs" style="left: 890px; top: 205px; font-size: 330px; font-weight: 750; letter-spacing: -0.055em; line-height: 1"><div class="l" data-in="60.5"><span>Turn</span></div></div>
+      <div class="copy center" style="top: 610px; font-size: 84px; letter-spacing: -0.03em; color: var(--blush)"><div class="l" data-in="61"><span>turn-stellar.vercel.app</span></div></div>
+      <div class="copy center" style="top: 760px; font-size: 42px; font-weight: 600; letter-spacing: -0.01em"><div class="l" data-in="62"><span>Web and Android. Open source. Built for Stellar Hacks: Full Orbit.</span></div></div>
+      <div class="copy center" style="top: 960px; font-size: 32px; font-weight: 550; letter-spacing: 0; color: rgb(245 242 239 / 0.7)"><div class="l" data-in="62.5"><span>Testnet only. Test tokens, no real money. Not audited.</span></div></div>
+    </section>
+
+    <script type="module">
+      const DURATION = 66
+      const $ = (s, from = document) => from.querySelector(s)
+      const $$ = (s, from = document) => [...from.querySelectorAll(s)]
+
+      // ---- Timing ----
+      const clamp = (x) => Math.min(1, Math.max(0, x))
+      const out = (x) => 1 - (1 - x) ** 5
+      const into = (x) => x ** 3
+      const inOut = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2)
+      const back = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2
+      const lin = (x) => x
+      /** Progress 0..1 of a move that starts at `a` and takes `d` seconds. */
+      const P = (t, a, d, ease = out) => ease(clamp((t - a) / d))
+      const mix = (a, b, p) => a + (b - a) * p
+      /** A bump: 0 -> 1 -> 0, peaking right after `a`. */
+      const hit = (t, a, d = 0.5) => (t < a ? 0 : Math.exp(-((t - a) / d) * 4) * Math.min(1, (t - a) / 0.04))
+
+      // ---- Scenes: each one opens as a circle over the one before ----
+      const scenes = [
+        ['s1', 0, 6, 960, 540],
+        ['s2', 6, 18, 1340, 540],
+        ['s4', 18, 22, 960, 540],
+        ['s5', 22, 30, 1400, 560],
+        ['s6', 30, 36, 380, 600],
+        ['s7', 36, 46, 1540, 600],
+        ['s8', 46, 52, 180, 480],
+        ['s9', 52, 58, 1450, 600],
+        ['s10', 58, 67, 960, 540],
+      ].map(([id, a, b, x, y]) => ({ el: document.getElementById(id), a, b, x, y }))
+      const WIPE = 0.75
+      const wipe = (el, t, a, x, y, d = WIPE) => {
+        const p = P(t, a, d, (v) => 1 - (1 - v) ** 3)
+        el.style.clipPath = t < a ? 'circle(0px at 0 0)' : p >= 1 ? 'none' : `circle(${p * 2250}px at ${x}px ${y}px)`
+      }
+
+      // ---- Text ----
+      const lines = $$('.l').map((el) => ({ span: el.firstElementChild, a: +el.dataset.in, b: +(el.dataset.out ?? 1e9), el }))
+      const move = (el, { x = 0, y = 0, s = 1, r = 0, o = 1 }) => {
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`
+        el.style.opacity = o
+      }
+
+      const words = $$('.word[data-w]')
+      for (const w of words) w.innerHTML = [...w.dataset.w].map((c) => `<i>${c}</i>`).join('')
+      const COUNTRIES = ['Kenya', 'Mexico', 'India', 'Ghana']
+      const TONES = ['#946251', '#5f7385', '#3a2c24', '#4b6a55']
+
+      // ---- SVG helpers ----
+      const NS = 'http://www.w3.org/2000/svg'
+      const add = (svg, name, attrs = {}) => {
+        const el = document.createElementNS(NS, name)
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+        svg.append(el)
+        return el
+      }
+      const at = (el, attrs) => {
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+      }
+      const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)]
+
+      const wheel = Array.from({ length: 6 }, () => add($('#wheel'), 'circle', { r: 150, fill: '#fff', opacity: 0.09 }))
+
+      // The ring of the story: six seats, coins, a pot.
+      const CX = 1390
+      const CY = 540
+      const R = 330
+      const ring = $('#ring')
+      const track = add(ring, 'circle', { cx: CX, cy: CY, r: R, fill: 'none', 'stroke-width': 12 })
+      const hole = add(ring, 'circle', { r: 58, fill: 'none', stroke: '#e08a72', 'stroke-width': 5, 'stroke-dasharray': '16 14' })
+      const seats = Array.from({ length: 6 }, () => add(ring, 'circle'))
+      const coins = Array.from({ length: 6 }, () => add(ring, 'circle', { r: 24, fill: '#d29f89' }))
+      const pot = add(ring, 'circle', { fill: '#946251' })
+      const potText = add(ring, 'text', { 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Hanken', 'font-weight': 850, 'letter-spacing': -4 })
+
+      // The mark, drawn as in brand/logo/turn-mark.svg: r 18, seat 5.6, line 2.6.
+      function mark(svg, dark) {
+        const line = add(svg, 'circle', { fill: 'none', stroke: dark ? '#f5f2ef' : '#2f221a', 'stroke-opacity': 0.22 })
+        const dots = [-90, -30, 30, 90, 150, 210].map((deg) => ({
+          deg,
+          el: add(svg, 'circle', { fill: deg === -30 ? (dark ? '#d29f89' : '#946251') : dark ? '#f5f2ef' : '#2f221a' }),
+        }))
+        return ({ x, y, r, grow = 1, turn = 0, o = 1 }) => {
+          at(line, { cx: x, cy: y, r: Math.max(0, r * grow), 'stroke-width': (2.6 / 18) * r, opacity: o * clamp(grow) })
+          for (const d of dots) {
+            const [cx, cy] = polar(x, y, r * grow, d.deg + turn)
+            at(d.el, { cx, cy, r: (5.6 / 18) * r * Math.min(1, 0.35 + 0.65 * grow), opacity: o })
+          }
+        }
+      }
+      const drawLogo = mark($('#logo'), false)
+      const drawEnd = mark($('#end'), true)
+
+      // ---- Phones ----
+      const phone = (el, { x, y, s = 1, rx = 0, ry = 0, rz = 0, o = 1 }) => {
+        el.style.transform = `translate(${x - 212}px, ${y - 446}px) perspective(1800px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`
+        el.style.opacity = o
+      }
+      /** Shows screen `i` of a phone from `a` on: it slides over the one before. `scroll` is in screen pixels. */
+      const show = (img, t, a, scroll = 0) => {
+        const p = a === null ? 1 : P(t, a, 0.5)
+        img.style.transform = `translate(${(1 - p) * 396}px, ${-scroll}px)`
+        img.style.visibility = p > 0 ? 'visible' : 'hidden'
+      }
+      const tap = (el, t, a, x, y) => {
+        const p = P(t, a - 0.35, 0.35)
+        const q = P(t, a, 0.4)
+        el.style.left = `${x}px`
+        el.style.top = `${y}px`
+        el.style.opacity = t < a ? p : 1 - q
+        el.style.transform = `scale(${t < a ? mix(1.9, 0.85, p) : mix(0.85, 2, q)})`
+      }
+
+      // ---- Marks in the auto-pay list ----
+      const rules = $$('.rule')
+      rules.forEach((rule, i) => {
+        const svg = document.createElementNS(NS, 'svg')
+        at(svg, { viewBox: '0 0 24 24', width: 44, height: 44 })
+        svg.style.position = 'static'
+        add(svg, 'path', {
+          d: i === 0 ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+          fill: 'none',
+          stroke: i === 0 ? '#4b6a55' : '#fff',
+          'stroke-width': 3.2,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        })
+        $('.mark', rule).append(svg)
+      })
+
+      // ---- Real transactions from the last command-line demo run ----
+      const run = await (await fetch('../deployments/demo-latest.json')).json()
+      $('#hashes').innerHTML = [...run.transactions, ...run.transactions]
+        .map(({ step, hash }) => `<span><b>${step}</b> ${hash.slice(0, 16)}…</span>`)
+        .join('')
+
+      // ---- The frame at t ----
+      function render(t) {
+        for (const [i, s] of scenes.entries()) {
+          const next = scenes[i + 1]
+          const on = t >= s.a && (!next || t < next.a + WIPE)
+          s.el.style.visibility = on ? 'visible' : 'hidden'
+          if (on && i > 0) wipe(s.el, t, s.a, s.x, s.y)
+        }
+        for (const { span, el, a, b } of lines) {
+          // A line is gone before the next one rises in its place.
+          const seen = t >= a && t < b + 0.15
+          el.style.visibility = seen ? 'inherit' : 'hidden'
+          if (seen) span.style.transform = `translateY(${t < b - 0.1 ? mix(118, 0, P(t, a, 0.7)) : mix(0, -118, P(t, b - 0.1, 0.25, into))}%)`
+        }
+        if (t < 6 + WIPE) names(t)
+        if (t >= 6 && t < 18 + WIPE) story(t)
+        if (t >= 18 && t < 22 + WIPE) reveal(t)
+        if (t >= 22 && t < 30 + WIPE) signUp(t)
+        if (t >= 30 && t < 36 + WIPE) threeSteps(t)
+        if (t >= 36 && t < 46 + WIPE) walkAway(t)
+        if (t >= 46 && t < 52 + WIPE) autopay(t)
+        if (t >= 52 && t < 58 + WIPE) proof(t)
+        if (t >= 58) ending(t)
+      }
+
+      function names(t) {
+        const k = Math.min(3, Math.floor(t))
+        const bg = $('#bg1')
+        bg.style.background = t < 4 ? TONES[k] : '#2f221a'
+        words.forEach((w, i) => {
+          const on = t >= i && t < i + 1
+          w.style.visibility = on ? 'inherit' : 'hidden'
+          if (!on) return
+          // The first frame is already the first name: it is also the thumbnail.
+          const u = t - i + (i === 0 ? 0.25 : 0.03)
+          const letters = [...w.children]
+          letters.forEach((c, j) => {
+            const p = P(u, j * (0.16 / letters.length), 0.42)
+            c.style.transform = `translateY(${mix(210, 0, p)}px) rotate(${mix(9, 0, p)}deg)`
+            c.style.opacity = clamp(p * 3)
+          })
+          w.style.transform = `scale(${1 + 0.035 * u})`
+        })
+        const country = $('#country')
+        country.style.visibility = t < 4 ? 'inherit' : 'hidden'
+        country.textContent = COUNTRIES[k]
+        move(country, { y: mix(40, 0, P(t - k, 0.1, 0.4)), o: k === 0 ? 1 : P(t - k, 0.1, 0.3) })
+        // Six seats behind the names take one step per beat.
+        const step = Math.floor(t * 2)
+        const angle = -60 * (step + P(t * 2 - step, 0, 0.6, inOut))
+        wheel.forEach((c, i) => {
+          const [cx, cy] = polar(960, 540, 560 + (t > 4 ? 90 * P(t, 4, 1.5) : 0), i * 60 + angle)
+          at(c, { cx, cy, opacity: t < 4 ? 0.09 : 0.05 })
+        })
+      }
+
+      const ROUNDS = [7, 9, 11] // when the coins of each round start moving
+      const POT_AT = [8, 10, 12] // when that round's pot leaves
+      function story(t) {
+        const gone = 13.5
+        wipe($('#bg2'), t, gone, ...polar(CX, CY, R, -30), 0.9)
+        const dark = t > gone + 0.12
+        // Each round the ring turns one seat, so the next winner is at the top right.
+        const turn = -60 * (P(t, 8.6, 0.45, inOut) + P(t, 10.6, 0.45, inOut))
+        const shake = t > gone ? 26 * Math.exp(-(t - gone) * 5) * Math.sin((t - gone) * 60) : 0
+        // Everyone left is drawn into one point, right before the drop.
+        const fold = P(t, 16.9, 1.05, (x) => x ** 3)
+        const cx = mix(CX, 960, fold) + shake
+        const r = R * (1 - fold)
+        const spin = 300 * fold + (t > gone ? (t - gone) * 5 : 0)
+        const breathe = t > gone ? 1 - 0.05 * [14.5, 15, 15.5, 16].reduce((sum, b) => sum + hit(t, b, 0.4), 0) : 1
+        at(track, { cx, r: r * P(t, 6.1, 0.8) * breathe, stroke: dark ? '#f5f2ef' : '#2f221a', 'stroke-opacity': dark ? 0.14 : 0.16 })
+
+        const paid = ROUNDS.findLastIndex((x) => t >= x)
+        const thief = 2
+        seats.forEach((seat, i) => {
+          const deg = -30 + i * 60 + turn + spin
+          let [x, y] = polar(cx, CY, r * breathe, deg)
+          let size = 62 * P(t, 6.12 + i * 0.07, 0.5, back)
+          let fill = dark ? (fold > 0.5 ? '#f5f2ef' : '#9a918b') : '#2f221a'
+          let opacity = 1
+          POT_AT.forEach((start, k) => {
+            if (k === i) size += 26 * hit(t, start + 0.5, 0.6)
+          })
+          if (paid === i && t < 13) fill = '#946251'
+          if (i === thief) {
+            if (t >= 12.95) fill = '#9a3b26'
+            size += 34 * P(t, 12.5, 0.3)
+            // Off with the pot, up and out of the frame.
+            const run = P(t, gone, 0.55, into)
+            at(hole, { cx: x, cy: y, r: 58 * (1 - fold), opacity: t > gone + 0.1 ? 0.9 * (1 - fold) : 0 })
+            x += 900 * run
+            y -= 620 * run
+            if (run >= 1) opacity = 0
+          }
+          size *= 1 - 0.55 * fold
+          at(seat, { cx: x, cy: y, r: Math.max(0, size), fill, opacity })
+        })
+
+        coins.forEach((coin, i) => {
+          const start = ROUNDS[Math.max(0, paid)] + i * 0.05
+          const p = P(t, start, 0.5, inOut)
+          const [x0, y0] = polar(CX, CY, R, -30 + i * 60 + turn)
+          at(coin, { cx: mix(x0, CX, p), cy: mix(y0, CY, p), opacity: paid >= 0 && p > 0 && p < 1 ? 1 : 0 })
+        })
+
+        const k = Math.max(0, paid)
+        const filled = P(t, ROUNDS[k] + 0.35, 0.45, lin)
+        const leave = P(t, POT_AT[k], 0.5, inOut)
+        const [wx, wy] = polar(CX, CY, R, -30)
+        const px = mix(CX, wx, leave)
+        const py = mix(CY, wy, leave) - 60 * Math.sin(leave * Math.PI)
+        const size = paid < 0 ? 0 : 128 * Math.sqrt(filled) * (1 + 0.05 * hit(t, ROUNDS[k] + 0.8, 0.4)) * mix(1, 0.45, leave)
+        at(pot, { cx: px, cy: py, r: size, opacity: leave < 1 ? 1 : 0 })
+        potText.textContent = String(Math.round(filled * 6) * 10)
+        at(potText, { x: px - 2, y: py + 34 * (size / 128), 'font-size': Math.max(1, 100 * (size / 128)), opacity: leave < 1 && filled > 0.05 ? 1 : 0 })
+      }
+
+      function reveal(t) {
+        wipe($('#bg4'), t, 18.12, 960, 540, 0.8)
+        const slide = P(t, 18.85, 0.8, inOut)
+        const grow = P(t, 18, 0.75, back)
+        drawLogo({ x: mix(960, 590, slide), y: mix(540, 480, slide), r: mix(250, 150, slide), grow, turn: mix(-240, 0, P(t, 18, 1.1)) - 60 * P(t, 21, 0.5, inOut) })
+      }
+
+      function signUp(t) {
+        const p = $('#p5')
+        const [welcome, fresh, funded, dot] = $('.screen', p).children
+        phone(p, { x: 1430, y: mix(1500, 545, P(t, 22.1, 1)), s: 1.08, rx: mix(16, 5, P(t, 22.1, 1.6)), ry: mix(-34, -13, P(t, 22, 8, lin)), rz: 2 })
+        show(welcome, t, null, 480 * P(t, 23.4, 1, inOut))
+        show(fresh, t, 26)
+        show(funded, t, 28.1)
+        if (t < 27) tap(dot, t, 25.75, 198, 452)
+        else tap(dot, t, 27.85, 198, 396)
+        $$('.c5').forEach((chip, i) => {
+          const a = 23.5 + i * 0.5
+          const leave = P(t, 25.8, 0.3, into)
+          move(chip, { y: mix(50, 0, P(t, a, 0.5, back)) - 40 * leave, s: mix(0.8, 1, P(t, a, 0.5, back)), o: P(t, a, 0.2) * (1 - leave) })
+        })
+        $('.live').style.opacity = P(t, 23, 0.6)
+      }
+
+      function threeSteps(t) {
+        const starts = [30, 32, 34]
+        const [a, b, c] = $$('.p6')
+        ;[a, b, c].forEach((p, i) => {
+          const lead = P(t, starts[i], 0.6) * (1 - P(t, starts[i + 1] ?? 99, 0.5))
+          const enter = P(t, 30.1 + i * 0.12, 0.9)
+          phone(p, { x: 380 + i * 580, y: mix(1700, 700, enter) - 26 * lead, s: 0.96 + 0.05 * lead, ry: (1 - i) * mix(20, 9, P(t, 30, 6, lin)), rx: 4 })
+          p.style.filter = `brightness(${mix(0.62, 1, P(t, starts[i], 0.4))})`
+        })
+        const invite = $('.screen', a).children
+        show(invite[0], t, null, 250 * P(t, 30.7, 1.2, inOut))
+        invite[1].style.opacity = 0
+        const pay = $('.screen', b).children
+        show(pay[0], t, null, OFFSETS.due * P(t, 32.1, 0.5, inOut))
+        show(pay[1], t, 33.3)
+        tap(pay[2], t, 33.1, 198, OFFSETS.payY)
+        show($('.screen', c).children[0], t, null, OFFSETS.mypot * P(t, 35, 0.8, inOut))
+      }
+      /** Scroll positions in the captured screens (396 px wide). */
+      const OFFSETS = { due: 170, payY: 576, mypot: 0, walked: 830, done: 320, autopay: 520 }
+
+      function walkAway(t) {
+        const leave = P(t, 40.75, 0.35, into)
+        $$('.seg').forEach((seg, i) => {
+          const a = 38 + i * 0.5
+          const p = P(t, a, 0.6)
+          seg.style.top = '290px'
+          seg.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0 round 44px)`
+          // The part already paid out steps back; the locked part stays lit.
+          const dim = i === 2 ? 1 - 0.5 * P(t, 39.6, 0.4) : 1
+          move(seg, { y: -60 * leave, o: t >= a ? dim * (1 - leave) : 0 })
+        })
+        const brace = $('#brace')
+        const p = P(t, 39.6, 0.5)
+        brace.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`
+        brace.style.opacity = t < 39.6 ? 0 : 1 - leave
+
+        const ph = $('#p7')
+        const enter = P(t, 41, 0.9)
+        phone(ph, { x: mix(2300, 1480, enter), y: 545, s: 1.08, rx: 4, ry: mix(-30, -10, P(t, 41, 5.5, lin)), rz: 1.5 })
+        const [walked, done] = $('.screen', ph).children
+        show(walked, t, null, OFFSETS.walked * P(t, 41.5, 1, inOut))
+        show(done, t, 44, OFFSETS.done * P(t, 44.3, 0.9, inOut))
+        const g = P(t, 42, 0.5, back)
+        move($('#gone'), { x: 1040, y: 800, s: g * (1 - P(t, 43.8, 0.3, into)), r: -6, o: t >= 42 ? 1 : 0 })
+        const b = P(t, 44.6, 0.5, back)
+        move($('#back'), { x: 985, y: 850, s: b, r: -5, o: t >= 44.6 ? 1 : 0 })
+      }
+
+      function autopay(t) {
+        rules.forEach((rule, i) => {
+          const a = 47.5 + i * 0.5
+          const p = P(t, a, 0.5)
+          move(rule, { x: mix(-60, 0, p), o: P(t, a, 0.2) })
+          const m = $('.mark', rule)
+          m.style.transform = `scale(${P(t, a, 0.45, back)}) translateX(${i ? 14 * hit(t, a + 0.05, 0.4) * Math.sin((t - a) * 55) : 0}px)`
+        })
+        const ph = $('#p8')
+        phone(ph, { x: 1450, y: mix(1550, 545, P(t, 46.1, 1)), s: 1.08, rx: 5, ry: mix(-26, -9, P(t, 46, 6.5, lin)), rz: -1.5 })
+        show($('.screen', ph).children[0], t, null, OFFSETS.autopay * P(t, 46.7, 1.2, inOut))
+      }
+
+      function proof(t) {
+        $$('.stat').forEach((stat, i) => {
+          const a = 53 + i * 0.5
+          const p = P(t, a, 0.7, back)
+          stat.style.transform = `perspective(1400px) translateY(${mix(240, 0, p)}px) rotateX(${mix(-35, 0, p)}deg)`
+          stat.style.opacity = P(t, a, 0.2)
+          const n = $('b', stat)
+          if (n.dataset.n) n.textContent = Math.round(+n.dataset.n * P(t, a, 1.2))
+        })
+        const h = $('#hashes')
+        h.style.transform = `translateX(${-(t - 52) * 260}px)`
+        h.style.opacity = P(t, 54.5, 0.6)
+      }
+
+      function ending(t) {
+        wipe($('#bg10'), t, 58.12, 960, 540, 0.9)
+        // The ring frames "Your turn.", one seat per beat, then becomes the logo.
+        const settle = P(t, 60, 0.9, inOut)
+        const u = Math.max(0, Math.min(t, 60) - 58) * 2
+        const step = Math.floor(u)
+        const turn = -60 * (step + P(u - step, 0, 0.6, inOut)) + 240
+        const idle = t > 63 ? -60 * P(t, 63, 0.7, inOut) - 60 * P(t, 64, 0.7, inOut) : 0
+        drawEnd({ x: mix(960, 660, settle), y: mix(540, 385, settle), r: mix(720, 125, settle), grow: mix(0.4, 1, P(t, 58, 0.9)), turn: turn + idle })
+        $('#end').style.opacity = mix(0.14, 1, settle)
+      }
+
+      window.DURATION = DURATION
+      window.render = render
+      window.OFFSETS = OFFSETS
+      await document.fonts.load('800 100px Hanken')
+      await document.fonts.load('500 30px GeistMono')
+      await Promise.all($$('img').map((img) => img.decode().catch(() => console.error('missing', img.src))))
+      render(0)
+      window.ready = true
+
+      // Preview controls. render.mjs never uses them.
+      let playing = null
+      let now = 0
+      addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') render((now = Math.min(DURATION, now + 0.5)))
+        if (e.key === 'ArrowLeft') render((now = Math.max(0, now - 0.5)))
+        if (e.key !== ' ') return
+        if (playing) return (cancelAnimationFrame(playing), (playing = null))
+        const from = performance.now() - now * 1000
+        const tick = (ms) => {
+          now = (ms - from) / 1000
+          if (now >= DURATION) return (playing = null)
+          render(now)
+          playing = requestAnimationFrame(tick)
+        }
+        playing = requestAnimationFrame(tick)
+      })
+    </script>
+  </body>
+</html>

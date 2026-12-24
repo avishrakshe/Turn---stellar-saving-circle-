@@ -1,0 +1,17 @@
+{
+  "name": "turn-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Renders Turn's demo video",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "render": "node render.mjs turn-demo.mp4"
+  },
+  "dependencies": {
+    "puppeteer-core": "26.3.0"
+  }
+}
