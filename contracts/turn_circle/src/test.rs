@@ -877,6 +877,32 @@ fn invalid_configs_are_rejected() {
 // Position from reputation
 // ---------------------------------------------------------------------------
 
+/// A known limit, pinned here so it can't be forgotten: the contract has no
+/// longest round. A full circle with a far-off deadline can't pay out, and nobody
+/// can leave it. The app refuses to join circles with rounds over three months.
+#[test]
+fn a_very_long_round_is_allowed_and_locks_deposits() {
+    let ten_years = 10 * 365 * 86_400;
+    let t = setup(
+        3,
+        |c| {
+            c.demo = false;
+            c.round_secs = ten_years;
+        },
+        true,
+    );
+    t.at(ten_years - 1);
+    assert_eq!(
+        t.circle.try_leave(&t.members[1]),
+        Err(Ok(CircleError::NotForming.into()))
+    );
+    assert_eq!(
+        t.circle.try_payout(),
+        Err(Ok(CircleError::RoundNotOver.into()))
+    );
+    t.assert_books();
+}
+
 #[test]
 fn clean_history_moves_earlier_defaulters_last() {
     let t = setup(4, |_| {}, false);
