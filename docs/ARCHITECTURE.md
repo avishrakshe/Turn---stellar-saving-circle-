@@ -177,5 +177,9 @@ it can't make the app trust a different account.
 * **Token choice.** A circle works with any token its creator picks. Members should
   check which token it is before joining, and the app should show it. Circles
   using a worthless token can still raise a Turn score.
-* **Factory owner.** Controls future circles, never existing ones.
-* **Not audited.** Testnet only.
+* **Factory owner.** Controls future circles, and can pause joining, so a circle that isn't
+  full yet can be stopped from filling. Its members can still leave with their deposit. A
+  running circle can't be paused by anyone.
+* **Round length.** The contract sets no maximum. The app won't join a circle with rounds
+  longer than three months.
+* **Not audited.** Testnet only. See our own [security review](SECURITY.md).

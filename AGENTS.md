@@ -18,6 +18,7 @@ Turn is a savings circle (ROSCA) on Stellar **testnet**. Read
 | `api/` | `relay.ts`: pays testnet fees for passkey accounts through OpenZeppelin Channels, and is the Circle Agent that runs auto-pay. A Vercel function; `npm run dev` and `preview` in `app/` serve it too |
 | `scripts/` | Testnet deploy and demo (TypeScript) |
 | `deployments/` | Public contract IDs and transaction hashes |
+| `video/` | Source of the demo video. Render it again after changing screens it shows |
 
 ## Tools
 
