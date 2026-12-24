@@ -96,7 +96,7 @@ flowchart LR
 The [architecture page](docs/ARCHITECTURE.md) covers the life of a circle, default protection,
 auto-pay and trust assumptions.
 
-## Try it
+## How to run
 
 **In the browser.** [Open the app](https://turn-stellar.vercel.app/app/), create an account with a
 passkey (or choose *Try it without a passkey*), get test funds and choose *Start a demo circle*.
