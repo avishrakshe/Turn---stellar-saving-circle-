@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@creit-tech/stellar-wallets-kit": "npm:@creit.tech/stellar-wallets-kit@2.8.0",
-    "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@stellar/stellar-sdk": "17.5.0",
@@ -33,5 +32,8 @@
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "7.1.2",
     "vite": "8.4.4"
+  },
+  "overrides": {
+    "axios": "1.22.0"
   }
 }
